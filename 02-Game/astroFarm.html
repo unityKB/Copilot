@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTER FARM — Ares Outpost</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #17151b;
+      --panel: #26232b;
+      --panel-light: #302c35;
+      --line: #514950;
+      --text: #f0e8db;
+      --muted: #b0a5a0;
+      --rust: #dd8969;
+      --mint: #9dc89a;
+      --ice: #9bc9df;
+      --gold: #e8c985;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 22px;
+      background:
+        radial-gradient(ellipse at 48% -10%, rgba(153, 83, 66, 0.2), transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      image-rendering: pixelated;
+    }
+    button { color: inherit; font: inherit; }
+    .game { width: min(1160px, 100%); margin: 0 auto; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 2px solid #a95748;
+      background: #773c38;
+      color: #f2b784;
+      font-size: 21px;
+      box-shadow: 3px 3px 0 #422b2d;
+    }
+    h1 { margin: 0; font-size: 17px; letter-spacing: 0.12em; }
+    .subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .sol-pill {
+      padding: 9px 12px;
+      border: 2px solid var(--line);
+      background: var(--panel);
+      color: var(--gold);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    #climateStatus { display: block; margin-top: 5px; color: var(--muted); font-size: 9px; text-align: right; }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 800px) minmax(250px, 1fr);
+      align-items: stretch;
+      gap: 12px;
+    }
+    .map-frame {
+      position: relative;
+      align-self: start;
+      overflow: hidden;
+      border: 4px solid #42383a;
+      background: #a95748;
+      box-shadow: 5px 5px 0 #0f0e12, inset 0 0 0 2px rgba(255, 219, 163, 0.12);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+    .map-caption {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      padding: 5px 7px;
+      border: 1px solid rgba(255, 232, 197, 0.32);
+      background: rgba(43, 29, 32, 0.78);
+      color: #f5d4b0;
+      font-size: 10px;
+      pointer-events: none;
+    }
+    .sidebar { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      padding: 13px;
+      border: 2px solid var(--line);
+      background: var(--panel);
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      color: #f2d2b0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .resources {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .resource {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 8px;
+      border: 1px solid #494149;
+      background: #211f26;
+      font-size: 11px;
+    }
+    .resource b { margin-left: auto; color: var(--text); font-size: 13px; }
+    .resource-icon { width: 15px; text-align: center; font-size: 14px; }
+    .resource-icon.metal { color: #d3b8a4; }
+    .resource-icon.ice { color: var(--ice); }
+    .resource-icon.water { color: #79bfe0; }
+    .resource-icon.oxygen { color: var(--mint); }
+    .resource-icon.seed { color: #d9bd7f; }
+    .resource-icon.food { color: #e5a872; }
+    .resource-icon.hybrid { color: #c6a0f6; }
+    .survival-list { display: grid; gap: 8px; }
+    .survival-row { display: grid; grid-template-columns: 58px 1fr 28px; align-items: center; gap: 7px; }
+    .survival-label { color: var(--muted); font-size: 9px; }
+    .meter { height: 9px; overflow: hidden; border: 1px solid #534a4b; background: #17151b; }
+    .meter-fill { width: 100%; height: 100%; background: #9dc89a; transition: width 180ms, background 180ms; }
+    .meter-fill.warn { background: #e8c985; }
+    .meter-fill.danger { background: #d87567; }
+    .meter-value { color: var(--text); font-size: 9px; text-align: right; font-variant-numeric: tabular-nums; }
+    .survival-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .survival-button, .seed-button {
+      min-height: 31px;
+      padding: 5px 7px;
+      border: 1px solid #635751;
+      background: #343039;
+      color: #e8d8c3;
+      cursor: pointer;
+      font-size: 9px;
+    }
+    .survival-button:hover, .seed-button:hover { filter: brightness(1.18); }
+    .survival-button:disabled { color: #786f70; cursor: not-allowed; }
+    .survival-hint { margin-top: 7px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .seed-button { width: 100%; margin-top: 8px; border-color: #66577c; color: #d4c1f2; }
+    .env-warning { color: #eaa18a !important; }
+    .facility {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(176, 165, 160, 0.14);
+    }
+    .facility:first-of-type { border-top: 0; }
+    .facility-icon { font-size: 18px; text-align: center; }
+    .facility-name { font-size: 11px; font-weight: 700; }
+    .facility-detail { margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+    .status {
+      padding: 4px 5px;
+      border: 1px solid #625853;
+      color: var(--muted);
+      font-size: 9px;
+      white-space: nowrap;
+    }
+    .status.online { border-color: #648a65; color: #b3d7a5; }
+    .facility-button, .next-sol {
+      width: 100%;
+      min-height: 36px;
+      border: 2px solid #8f554b;
+      background: #693b3b;
+      color: #ffe1c5;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 800;
+      transition: transform 80ms, filter 80ms;
+    }
+    .facility-button:hover, .next-sol:hover { filter: brightness(1.18); }
+    .facility-button:active, .next-sol:active { transform: translate(2px, 2px); }
+    .facility-button:disabled { border-color: #50464a; background: #343037; color: #81777b; cursor: not-allowed; }
+    .next-sol { border-color: #648a65; background: #38543f; color: #d4f0c7; }
+    .interaction-copy { min-height: 34px; margin: 0 0 9px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .interaction-name { display: block; margin-bottom: 5px; color: var(--text); font-size: 12px; font-weight: 800; }
+    .guide { margin: 0; padding-left: 16px; color: var(--muted); font-size: 10px; line-height: 1.8; }
+    .guide strong { color: #e9c596; }
+    .notice {
+      position: fixed;
+      z-index: 4;
+      left: 50%;
+      bottom: 22px;
+      max-width: calc(100vw - 28px);
+      padding: 10px 14px;
+      transform: translate(-50%, 20px);
+      border: 2px solid #806556;
+      background: #29242a;
+      color: #f5dfc5;
+      font-size: 11px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 140ms, transform 140ms;
+    }
+    .notice.show { transform: translate(-50%, 0); opacity: 1; }
+    #gameOver {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(16, 13, 18, 0.84);
+      backdrop-filter: blur(5px);
+    }
+    .game-over-card {
+      width: min(420px, 100%);
+      padding: 25px;
+      border: 3px solid #87514b;
+      background: #26212a;
+      box-shadow: 6px 6px 0 #0d0b10;
+      text-align: center;
+    }
+    .game-over-card h2 { margin: 0 0 9px; color: #e38a77; font-size: 22px; }
+    .game-over-card p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+    #restartButton {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px;
+      border: 2px solid #b5755e;
+      background: #693b3b;
+      color: #ffe1c5;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 11px;
+      color: #958987;
+      font-size: 9px;
+      line-height: 1.6;
+    }
+    @media (max-width: 850px) {
+      body { padding: 12px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card:first-child, .card:last-child { grid-column: span 2; }
+    }
+    @media (max-width: 520px) {
+      .sidebar { grid-template-columns: 1fr; }
+      .card:first-child, .card:last-child { grid-column: auto; }
+      h1 { font-size: 14px; }
+      .subtitle { font-size: 9px; }
+      .footer { flex-direction: column; gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">✦</div>
+        <div>
+          <h1>ASTER FARM</h1>
+          <div class="subtitle">ARES OUTPOST · 화성 개척 기록</div>
+        </div>
+      </div>
+      <div class="sol-pill">화성력 <span id="solNumber">01</span> SOL<span id="climateStatus">DAY · +18°C</span></div>
+    </header>
+
+    <div class="layout">
+      <section class="map-frame" aria-label="화성 전초기지 지도">
+        <canvas id="marsMap" width="800" height="512" aria-label="도트 스타일 화성 농장 맵"></canvas>
+        <div class="map-caption">NO. 01 / 아레스 분지 · 낮은 산소 · 붉은 모래</div>
+      </section>
+      <aside class="sidebar">
+        <section class="card">
+          <div class="card-title"><span>보유 자원</span><span>▦</span></div>
+          <div class="resources">
+            <div class="resource"><span class="resource-icon metal">◆</span>고철 <b id="metalCount">2</b></div>
+            <div class="resource"><span class="resource-icon ice">❄</span>얼음 <b id="iceCount">0</b></div>
+            <div class="resource"><span class="resource-icon water">●</span>물 <b id="waterCount">2</b></div>
+            <div class="resource"><span class="resource-icon oxygen">◉</span>산소 <b id="oxygenCount">2</b></div>
+            <div class="resource"><span class="resource-icon seed">✿</span>씨앗 <b id="seedCount">4</b></div>
+            <div class="resource"><span class="resource-icon hybrid">✾</span>개량종 씨앗 <b id="hybridSeedCount">0</b></div>
+            <div class="resource"><span class="resource-icon food">✦</span>식량 <b id="foodCount">3</b></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span>우주복 상태</span><span id="environmentState">안정</span></div>
+          <div class="survival-list">
+            <div class="survival-row"><span class="survival-label">체력</span><div class="meter"><div class="meter-fill" id="healthFill"></div></div><span class="meter-value" id="healthValue">100</span></div>
+            <div class="survival-row"><span class="survival-label">허기</span><div class="meter"><div class="meter-fill" id="hungerFill"></div></div><span class="meter-value" id="hungerValue">100</span></div>
+            <div class="survival-row"><span class="survival-label">갈증</span><div class="meter"><div class="meter-fill" id="thirstFill"></div></div><span class="meter-value" id="thirstValue">100</span></div>
+            <div class="survival-row"><span class="survival-label">산소 탱크</span><div class="meter"><div class="meter-fill" id="suitOxygenFill"></div></div><span class="meter-value" id="suitOxygenValue">100</span></div>
+            <div class="survival-row"><span class="survival-label">체온</span><div class="meter"><div class="meter-fill" id="temperatureFill"></div></div><span class="meter-value" id="temperatureValue">100</span></div>
+          </div>
+          <div class="survival-actions">
+            <button class="survival-button" id="eatButton">🍲 식량 먹기</button>
+            <button class="survival-button" id="drinkButton">💧 물 마시기</button>
+          </div>
+          <div class="survival-hint" id="survivalHint">거주 모듈 근처에서는 산소와 체온이 회복됩니다.</div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span>전초기지 시설</span><span id="powerReadout">전력 2 / 3</span></div>
+          <div id="facilityList"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span>주변 정보</span><span>⌖</span></div>
+          <p class="interaction-copy"><span class="interaction-name" id="targetName">화성의 첫 아침</span><span id="targetDescription">붉은 사막을 살펴보세요. 광물과 얼음이 전초기지 주변에 흩어져 있습니다.</span></p>
+          <button class="facility-button" id="actionButton">가까이 다가가 E 키</button>
+        </section>
+
+        <section class="card">
+          <div class="card-title"><span>개척 목표</span><span>✧</span></div>
+          <ul class="guide">
+            <li>광물과 얼음을 <strong>채집</strong>하세요.</li>
+            <li><strong>온실·물 재생기·산소기</strong>를 건설하세요.</li>
+            <li>먼지폭풍 대비 <strong>배터리</strong>, 얼음 채굴기도 추가하세요.</li>
+            <li>온실 안에 씨앗을 심고 다음 SOL로.</li>
+            <li>서로 다른 작물을 교배해 개량종을 얻으세요.</li>
+          </ul>
+          <button class="seed-button" id="seedButton">파종 품종: 화성 감자 · 4</button>
+        </section>
+
+        <button class="next-sol" id="nextSol">☾　다음 SOL로 넘어가기</button>
+      </aside>
+    </div>
+    <footer class="footer">
+      <span>이동 WASD / 방향키 · 상호작용 E · 작물은 맵에서 클릭</span>
+      <span>밤에는 체온이 떨어지고, 먼지폭풍은 태양광 발전을 방해합니다.</span>
+    </footer>
+  </main>
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <section id="gameOver" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+    <div class="game-over-card">
+      <div class="brand-mark" style="margin:0 auto 14px">✦</div>
+      <h2 id="gameOverTitle">생존 실패</h2>
+      <p id="gameOverReason">우주복의 생명 유지 장치가 멈췄습니다.</p>
+      <button id="restartButton">화성 개척 다시 시작</button>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TILE = 32;
+      const COLS = 25;
+      const ROWS = 16;
+      const WIDTH = COLS * TILE;
+      const HEIGHT = ROWS * TILE;
+      const canvas = document.getElementById("marsMap");
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const resources = {
+        metal: 2, ice: 0, water: 2, oxygen: 2, seeds: 4,
+        iceleafSeeds: 1, auroraSeeds: 0, food: 3
+      };
+      const facilities = {
+        habitat: { name: "거주 모듈", x: 4, y: 7, w: 3, h: 3, built: true, kind: "base" },
+        solar: { name: "태양광 어레이", x: 4, y: 3, w: 4, h: 2, built: true, kind: "base" },
+        greenhouse: {
+          name: "생장 온실", x: 11, y: 6, w: 5, h: 4, built: false,
+          cost: { metal: 5, ice: 2 }, icon: "▧",
+          detail: "차폐 유리 안에서만 작물이 자랍니다. 전력 1"
+        },
+        water: {
+          name: "물 재생기", x: 9, y: 11, w: 2, h: 2, built: false,
+          cost: { metal: 3, ice: 2 }, icon: "◉",
+          detail: "얼음 1개를 물 3개로 전환합니다. 전력 1"
+        },
+        oxygen: {
+          name: "산소 발생기", x: 16, y: 11, w: 2, h: 2, built: false,
+          cost: { metal: 3, ice: 1 }, icon: "✧",
+          detail: "온실에 산소를 공급합니다. 전력 1"
+        },
+        battery: {
+          name: "폭풍 축전기", x: 20, y: 12, w: 2, h: 2, built: false,
+          cost: { metal: 3, ice: 1 }, icon: "▣",
+          detail: "먼지폭풍 때 비상 전력 2를 공급합니다."
+        },
+        iceDrill: {
+          name: "빙하 채굴기", x: 19, y: 8, w: 2, h: 2, built: false,
+          cost: { metal: 4, ice: 2 }, icon: "⛏",
+          detail: "가동할 때마다 얼음 1개를 자동 채굴합니다. 전력 1"
+        }
+      };
+      const deposits = [
+        { id: "ore-a", type: "metal", x: 18, y: 4, remaining: 3 },
+        { id: "ore-b", type: "metal", x: 21, y: 10, remaining: 3 },
+        { id: "ore-c", type: "metal", x: 3, y: 12, remaining: 3 },
+        { id: "ore-d", type: "metal", x: 9, y: 3, remaining: 3 },
+        { id: "ice-a", type: "ice", x: 19, y: 2, remaining: 3 },
+        { id: "ice-b", type: "ice", x: 22, y: 6, remaining: 3 },
+        { id: "ice-c", type: "ice", x: 2, y: 5, remaining: 3 },
+        { id: "ice-d", type: "ice", x: 13, y: 13, remaining: 5, yield: 3, deep: true }
+      ];
+      deposits.forEach(deposit => { deposit.initialRemaining = deposit.remaining; });
+      const plots = [];
+      for (let y = 7; y <= 8; y++) {
+        for (let x = 12; x <= 14; x++) plots.push({ x, y, crop: null });
+      }
+      const decorRocks = [
+        [1, 2, 2], [12, 2, 1], [23, 3, 1], [2, 9, 1], [22, 13, 2],
+        [7, 13, 1], [19, 8, 1], [3, 3, 1], [14, 12, 1], [23, 9, 1]
+      ];
+      const player = { x: 7.5 * TILE, y: 8.5 * TILE, speed: 142, face: 1 };
+      const survival = { health: 100, hunger: 100, thirst: 100, oxygen: 100, temperature: 100 };
+      const heldKeys = new Set();
+      let sol = 1;
+      let selected = null;
+      let lastTime = 0;
+      let noticeTimer = 0;
+      let solClock = 0;
+      let survivalUiTimer = 0;
+      let stormTimer = 0;
+      let running = true;
+      let activeSeed = "potato";
+
+      const $ = id => document.getElementById(id);
+      const facilityList = $("facilityList");
+      const actionButton = $("actionButton");
+      const targetName = $("targetName");
+      const targetDescription = $("targetDescription");
+      const survivalRates = { hunger: 0.16, thirst: 0.22, oxygen: 0.48, cold: 0.72 };
+
+      function showNotice(message) {
+        const notice = $("notice");
+        notice.textContent = message;
+        notice.classList.add("show");
+        window.clearTimeout(noticeTimer);
+        noticeTimer = window.setTimeout(() => notice.classList.remove("show"), 2100);
+      }
+
+      function isInside(px, py, rect, padding = 0) {
+        return px + padding > rect.x * TILE &&
+          px - padding < (rect.x + rect.w) * TILE &&
+          py + padding > rect.y * TILE &&
+          py - padding < (rect.y + rect.h) * TILE;
+      }
+
+      function canAfford(cost) {
+        return Object.entries(cost).every(([key, amount]) => resources[key] >= amount);
+      }
+
+      function costLabel(cost) {
+        return `${cost.metal}◆ · ${cost.ice}❄`;
+      }
+
+      function powerCapacity() {
+        if (stormTimer <= 0) return 4;
+        return 2 + (facilities.battery.built ? 2 : 0);
+      }
+
+      function poweredSystems() {
+        let available = powerCapacity();
+        const powered = {};
+        for (const key of ["oxygen", "water", "greenhouse", "iceDrill"]) {
+          powered[key] = facilities[key].built && available > 0;
+          if (powered[key]) available--;
+        }
+        return powered;
+      }
+
+      function renderFacilities() {
+        const powered = poweredSystems();
+        const demand = ["greenhouse", "water", "oxygen", "iceDrill"].filter(key => facilities[key].built).length;
+        $("powerReadout").textContent = `${stormTimer > 0 ? "폭풍 " : ""}전력 ${powerCapacity()} · 소비 ${demand}`;
+        facilityList.innerHTML = ["greenhouse", "water", "oxygen", "battery", "iceDrill"].map(key => {
+          const facility = facilities[key];
+          const state = facility.built
+            ? `<span class="status ${key === "battery" || powered[key] ? "online" : ""}">${key === "battery" ? "대기 중" : powered[key] ? "가동 중" : "전력 부족"}</span>`
+            : `<span class="status">${costLabel(facility.cost)}</span>`;
+          return `<div class="facility">
+            <div class="facility-icon">${facility.icon}</div>
+            <div><div class="facility-name">${facility.name}</div>
+              <div class="facility-detail">${facility.detail}</div></div>
+            ${state}
+          </div>`;
+        }).join("");
+      }
+
+      function renderResources() {
+        $("metalCount").textContent = resources.metal;
+        $("iceCount").textContent = resources.ice;
+        $("waterCount").textContent = resources.water;
+        $("oxygenCount").textContent = resources.oxygen;
+        $("seedCount").textContent = resources.seeds;
+        $("hybridSeedCount").textContent = resources.iceleafSeeds + resources.auroraSeeds;
+        $("foodCount").textContent = resources.food;
+        $("solNumber").textContent = String(sol).padStart(2, "0");
+        renderFacilities();
+        updateSeedButton();
+        updateSurvivalUI();
+      }
+
+      function seedInventory(type = activeSeed) {
+        if (type === "iceleaf") return resources.iceleafSeeds;
+        if (type === "aurora") return resources.auroraSeeds;
+        return resources.seeds;
+      }
+
+      function seedLabel(type = activeSeed) {
+        return ({ potato: "화성 감자", iceleaf: "빙설 잎채소", aurora: "오로라 교배종" })[type];
+      }
+
+      function updateSeedButton() {
+        const button = $("seedButton");
+        if (!button) return;
+        const available = ["potato", "iceleaf", "aurora"].filter(type => seedInventory(type) > 0);
+        if (!available.includes(activeSeed) && available.length) activeSeed = available[0];
+        button.textContent = `파종 품종: ${seedLabel()} · ${seedInventory()}`;
+        button.disabled = !available.length;
+      }
+
+      function isAtHabitat() {
+        return isInside(player.x, player.y, facilities.habitat, 30);
+      }
+
+      function environment() {
+        const night = solClock >= 90;
+        const shelter = isAtHabitat();
+        const temperature = shelter ? 21 : night ? -58 : 18;
+        return { night, shelter, temperature, storm: stormTimer > 0 };
+      }
+
+      function updateSurvivalUI() {
+        const current = environment();
+        const meters = [
+          ["health", survival.health],
+          ["hunger", survival.hunger],
+          ["thirst", survival.thirst],
+          ["suitOxygen", survival.oxygen],
+          ["temperature", survival.temperature]
+        ];
+        for (const [key, value] of meters) {
+          const fill = $(`${key}Fill`);
+          const amount = Math.max(0, Math.min(100, value));
+          fill.style.width = `${amount}%`;
+          fill.classList.toggle("warn", amount <= 50 && amount > 25);
+          fill.classList.toggle("danger", amount <= 25);
+          $(`${key}Value`).textContent = Math.ceil(amount);
+        }
+        $("environmentState").textContent = current.shelter ? "거주 모듈" :
+          current.storm ? "먼지폭풍" : current.night ? "야간 탐사" : "외부 탐사";
+        $("environmentState").classList.toggle("env-warning", current.storm || current.night);
+        $("climateStatus").textContent = `${current.storm ? "먼지폭풍" : current.night ? "NIGHT" : "DAY"} · ${current.temperature > 0 ? "+" : ""}${current.temperature}°C`;
+        $("survivalHint").textContent = current.shelter
+          ? "거주 모듈에서 산소와 체온이 회복됩니다."
+          : current.storm
+            ? "폭풍 속 산소 소모가 증가합니다. 거주 모듈로 대피하세요."
+            : current.night
+              ? "야간입니다. 체온이 빠르게 떨어집니다. 거주 모듈로 돌아가세요."
+              : "외부에서는 산소가 소모됩니다. 식량과 물도 챙기세요.";
+        $("eatButton").disabled = !running || resources.food < 1;
+        $("drinkButton").disabled = !running || resources.water < 1;
+        $("nextSol").disabled = !running;
+      }
+
+      function endGame(reason) {
+        if (!running) return;
+        running = false;
+        $("gameOverReason").textContent = reason;
+        $("gameOver").style.display = "grid";
+        actionButton.disabled = true;
+        updateSurvivalUI();
+      }
+
+      function updateSurvival(dt) {
+        const current = environment();
+        const wasStorm = stormTimer > 0;
+        stormTimer = Math.max(0, stormTimer - dt);
+        if (wasStorm !== (stormTimer > 0)) renderFacilities();
+        solClock = (solClock + dt) % 150;
+        survival.hunger = Math.max(0, survival.hunger - survivalRates.hunger * dt);
+        survival.thirst = Math.max(0, survival.thirst - survivalRates.thirst * dt);
+        if (current.shelter) {
+          survival.oxygen = Math.min(100, survival.oxygen + (facilities.oxygen.built ? 16 : 10) * dt);
+          survival.temperature = Math.min(100, survival.temperature + 2.5 * dt);
+        } else {
+          survival.oxygen = Math.max(0, survival.oxygen - (survivalRates.oxygen + (current.storm ? 0.34 : 0)) * dt);
+          if (current.night) survival.temperature = Math.max(0, survival.temperature - (survivalRates.cold + (current.storm ? 0.35 : 0)) * dt);
+          else if (current.storm) survival.temperature = Math.max(0, survival.temperature - 0.12 * dt);
+        }
+        if (survival.hunger === 0) survival.health = Math.max(0, survival.health - 1.2 * dt);
+        if (survival.thirst === 0) survival.health = Math.max(0, survival.health - 1.8 * dt);
+        if (survival.oxygen === 0) survival.health = Math.max(0, survival.health - 8 * dt);
+        if (survival.temperature === 0) survival.health = Math.max(0, survival.health - 4 * dt);
+
+        if (survival.health === 0) {
+          const reason = survival.oxygen === 0 ? "산소가 바닥나 우주복의 생명 유지 장치가 정지했습니다."
+            : survival.temperature === 0 ? "체온이 위험 수준 아래로 떨어졌습니다."
+              : survival.thirst === 0 ? "탈수로 더 이상 버티지 못했습니다."
+                : "굶주림으로 의식을 잃었습니다.";
+          endGame(reason);
+        }
+        survivalUiTimer += dt;
+        if (survivalUiTimer >= 0.2) {
+          survivalUiTimer = 0;
+          updateSurvivalUI();
+        }
+      }
+
+      function consumeSupply(kind) {
+        if (!running) return;
+        if (kind === "food" && resources.food > 0) {
+          resources.food--;
+          survival.hunger = Math.min(100, survival.hunger + 42);
+          showNotice("비상 식량을 먹었습니다. 허기가 회복됩니다.");
+        } else if (kind === "water" && resources.water > 0) {
+          resources.water--;
+          survival.thirst = Math.min(100, survival.thirst + 48);
+          showNotice("물을 마셨습니다. 갈증이 회복됩니다.");
+        } else {
+          showNotice(kind === "food" ? "먹을 식량이 없습니다." : "마실 물이 없습니다.");
+        }
+        renderResources();
+      }
+
+      function resetGame() {
+        Object.assign(resources, {
+          metal: 2, ice: 0, water: 2, oxygen: 2, seeds: 4,
+          iceleafSeeds: 1, auroraSeeds: 0, food: 3
+        });
+        for (const key of ["greenhouse", "water", "oxygen", "battery", "iceDrill"]) {
+          facilities[key].built = false;
+        }
+        deposits.forEach(deposit => { deposit.remaining = deposit.initialRemaining; });
+        plots.forEach(plot => { plot.crop = null; });
+        Object.assign(survival, { health: 100, hunger: 100, thirst: 100, oxygen: 100, temperature: 100 });
+        player.x = 7.5 * TILE;
+        player.y = 8.5 * TILE;
+        player.face = 1;
+        heldKeys.clear();
+        sol = 1;
+        solClock = 0;
+        stormTimer = 0;
+        selected = null;
+        activeSeed = "potato";
+        running = true;
+        $("gameOver").style.display = "none";
+        renderResources();
+        describeSelection();
+      }
+
+      function selectedEntity() {
+        if (!selected) return null;
+        if (selected.kind === "deposit") return deposits.find(item => item.id === selected.id);
+        if (selected.kind === "facility") return facilities[selected.id];
+        return null;
+      }
+
+      function isNear(entity) {
+        const x = entity.x * TILE + (entity.w ? entity.w * TILE / 2 : TILE / 2);
+        const y = entity.y * TILE + (entity.h ? entity.h * TILE / 2 : TILE / 2);
+        const dx = Math.max(0, Math.abs(player.x - x) - (entity.w ? entity.w * TILE / 2 : 0));
+        const dy = Math.max(0, Math.abs(player.y - y) - (entity.h ? entity.h * TILE / 2 : 0));
+        return Math.hypot(dx, dy) < TILE * 1.7;
+      }
+
+      function describeSelection() {
+        const entity = selectedEntity();
+        if (!entity) {
+          targetName.textContent = "화성의 첫 아침";
+          targetDescription.textContent =
+            "붉은 사막을 살펴보세요. 광물과 얼음이 전초기지 주변에 흩어져 있습니다.";
+          actionButton.textContent = "가까이 다가가 E 키";
+          actionButton.disabled = true;
+          return;
+        }
+        if (selected.kind === "deposit") {
+          const mineral = entity.deep ? "심층 얼음 광맥" : entity.type === "ice" ? "얼음 광맥" : "철·규산염 광맥";
+          targetName.textContent = entity.remaining ? mineral : "고갈된 광맥";
+          targetDescription.textContent = entity.remaining
+            ? `남은 채집량 ${entity.remaining}. 채굴 시 ${entity.type === "ice" ? "얼음" : "고철"} ${entity.yield || 2}개를 얻습니다.`
+            : "이 광맥은 더 이상 채집할 수 없습니다.";
+          actionButton.textContent = entity.remaining ? "⛏ 채굴하기  ·  E" : "광맥 고갈";
+          actionButton.disabled = !entity.remaining || !isNear(entity);
+          return;
+        }
+        const name = entity.name;
+        targetName.textContent = entity.built ? `${name} · 건설 완료` : `${name} 건설 부지`;
+        if (entity.built) {
+          targetDescription.textContent = selected.id === "greenhouse"
+            ? "온실을 클릭해 씨앗을 심고, 자란 작물을 수확하세요."
+            : "다음 SOL부터 전초기지의 생존 시스템에 참여합니다.";
+          actionButton.textContent = selected.id === "greenhouse" ? "온실 안 작물을 클릭하세요" : "가동 중";
+          actionButton.disabled = true;
+        } else {
+          targetDescription.textContent = `${entity.detail} · 건설 비용 ${costLabel(entity.cost)}`;
+          actionButton.textContent = canAfford(entity.cost) ? `▧ ${name} 건설  ·  E` : "자원이 부족합니다";
+          actionButton.disabled = !canAfford(entity.cost) || !isNear(entity);
+        }
+      }
+
+      function setSelection(kind, id) {
+        selected = { kind, id };
+        describeSelection();
+      }
+
+      function nearestInteractable() {
+        let best = null;
+        let bestDistance = Infinity;
+        for (const deposit of deposits) {
+          if (!deposit.remaining) continue;
+          const d = Math.hypot(player.x - (deposit.x + 0.5) * TILE, player.y - (deposit.y + 0.5) * TILE);
+          if (d < bestDistance) { best = { kind: "deposit", id: deposit.id }; bestDistance = d; }
+        }
+        for (const [id, facility] of Object.entries(facilities)) {
+          if (id === "habitat" || id === "solar" || facility.built) continue;
+          const dx = Math.max(0, Math.abs(player.x - (facility.x + facility.w / 2) * TILE) - facility.w * TILE / 2);
+          const dy = Math.max(0, Math.abs(player.y - (facility.y + facility.h / 2) * TILE) - facility.h * TILE / 2);
+          const d = Math.hypot(dx, dy);
+          if (d < bestDistance) { best = { kind: "facility", id }; bestDistance = d; }
+        }
+        return bestDistance < TILE * 1.7 ? best : null;
+      }
+
+      function interact() {
+        if (!running) return;
+        const target = selected || nearestInteractable();
+        if (!target) {
+          showNotice("광물이나 시설 부지 가까이에서 E 키를 누르세요.");
+          return;
+        }
+        const entity = target.kind === "deposit"
+          ? deposits.find(item => item.id === target.id)
+          : facilities[target.id];
+        if (!entity || !isNear(entity)) {
+          setSelection(target.kind, target.id);
+          showNotice("조금 더 가까이 다가가세요.");
+          return;
+        }
+        if (target.kind === "deposit") {
+          if (!entity.remaining) {
+            showNotice("광맥이 고갈되었습니다.");
+            return;
+          }
+          entity.remaining--;
+          const amount = entity.yield || 2;
+          resources[entity.type] += amount;
+          showNotice(entity.type === "ice" ? `얼음 ${amount}개를 채집했습니다.` : `고철 ${amount}개를 채집했습니다.`);
+          renderResources();
+          describeSelection();
+          return;
+        }
+        if (entity.built) {
+          showNotice("이미 건설된 시설입니다.");
+          return;
+        }
+        if (!canAfford(entity.cost)) {
+          showNotice("건설에 필요한 고철 또는 얼음이 부족합니다.");
+          return;
+        }
+        resources.metal -= entity.cost.metal;
+        resources.ice -= entity.cost.ice;
+        entity.built = true;
+        renderResources();
+        describeSelection();
+        showNotice(`${entity.name}을(를) 건설했습니다.`);
+      }
+
+      function plotAt(tileX, tileY) {
+        return plots.find(plot => plot.x === tileX && plot.y === tileY);
+      }
+
+      function usePlot(plot) {
+        if (!running) return;
+        if (!facilities.greenhouse.built) {
+          showNotice("온실을 먼저 건설해야 작물을 심을 수 있습니다.");
+          return;
+        }
+        if (Math.hypot(player.x - (plot.x + 0.5) * TILE, player.y - (plot.y + 0.5) * TILE) > TILE * 2.4) {
+          showNotice("온실 가까이 다가가세요.");
+          return;
+        }
+        if (!plot.crop) {
+          if (seedInventory() < 1) {
+            showNotice("씨앗이 없습니다.");
+            return;
+          }
+          if (activeSeed === "iceleaf") resources.iceleafSeeds--;
+          else if (activeSeed === "aurora") resources.auroraSeeds--;
+          else resources.seeds--;
+          plot.crop = { growth: 0, type: activeSeed };
+          renderResources();
+          showNotice(`${seedLabel(plot.crop.type)} 씨앗을 심었습니다.`);
+        } else if (plot.crop.growth >= 3) {
+          const cropType = plot.crop.type;
+          const hasCrossbreed = plots.some(other =>
+            other !== plot && other.crop && other.crop.growth >= 3 &&
+            other.crop.type !== cropType &&
+            Math.abs(other.x - plot.x) + Math.abs(other.y - plot.y) === 1
+          );
+          plot.crop = null;
+          resources.food += cropType === "aurora" ? 5 : cropType === "iceleaf" ? 4 : 3;
+          if (cropType === "iceleaf") resources.iceleafSeeds++;
+          else if (cropType === "aurora") resources.auroraSeeds++;
+          else resources.seeds++;
+          if (hasCrossbreed) {
+            resources.auroraSeeds++;
+          }
+          renderResources();
+          showNotice(hasCrossbreed
+            ? "수확 완료! 서로 다른 품종이 교배되어 오로라 씨앗을 얻었습니다."
+            : `수확 완료! ${seedLabel(cropType)} 식량과 씨앗을 얻었습니다.`);
+        } else {
+          showNotice(`아직 자라는 중입니다 · 성장 ${plot.crop.growth}/3 SOL`);
+        }
+      }
+
+      function nextSol() {
+        if (!running) return;
+        sol++;
+        solClock = 0;
+        survival.hunger = Math.max(0, survival.hunger - 5);
+        survival.thirst = Math.max(0, survival.thirst - 8);
+        stormTimer = sol % 3 === 0 || Math.random() < 0.2 ? 42 : 0;
+        let message = `SOL ${String(sol).padStart(2, "0")} 시작. `;
+        const greenhouse = facilities.greenhouse.built;
+        const waterOnline = facilities.water.built;
+        const powered = poweredSystems();
+
+        if (powered.water && resources.ice > 0) {
+          resources.ice--;
+          resources.water += 3;
+          message += "얼음에서 물 3개를 재생했습니다. ";
+        } else if (powered.water && resources.ice === 0) {
+          message += "재생기에 넣을 얼음이 없습니다. ";
+        }
+        if (powered.oxygen) {
+          resources.oxygen += 3;
+          message += "산소를 생산했습니다. ";
+        }
+        if (powered.iceDrill) {
+          resources.ice++;
+          message += "빙하 채굴기가 얼음 1개를 확보했습니다. ";
+        }
+        if (powered.greenhouse) {
+          const growing = plots.filter(plot => plot.crop && plot.crop.growth < 3);
+          if (growing.length && resources.water > 0 && resources.oxygen > 0) {
+            resources.water--;
+            resources.oxygen--;
+            growing.forEach(plot => plot.crop.growth = Math.min(3, plot.crop.growth + (plot.crop.type === "aurora" ? 2 : 1)));
+            message += `온실 작물 ${growing.length}개가 자랐습니다.`;
+          } else if (growing.length) {
+            message += "물 또는 산소 부족으로 작물이 쉬고 있습니다.";
+          } else {
+            message += "온실은 준비됐습니다. 작물을 심어보세요.";
+          }
+        } else if (greenhouse) {
+          message += "전력이 부족해 온실이 멈췄습니다.";
+        }
+        if (stormTimer > 0) message += " 먼지폭풍 경보! 태양광 출력이 감소합니다.";
+        updateSurvivalUI();
+        if (survival.hunger === 0 || survival.thirst === 0) {
+          message += " 식량과 물을 보충하세요.";
+        }
+        renderResources();
+        describeSelection();
+        showNotice(message);
+      }
+
+      function tileBlocked(px, py) {
+        const margin = 9;
+        if (px < margin || px > WIDTH - margin || py < margin || py > HEIGHT - margin) return true;
+        for (const [id, facility] of Object.entries(facilities)) {
+          const isConstructionSite = ["greenhouse", "water", "oxygen", "battery", "iceDrill"].includes(id);
+          if ((facility.built || isConstructionSite) && isInside(px, py, facility, margin)) return true;
+        }
+        return false;
+      }
+
+      function movePlayer(dt) {
+        let dx = Number(heldKeys.has("ArrowRight") || heldKeys.has("KeyD")) -
+          Number(heldKeys.has("ArrowLeft") || heldKeys.has("KeyA"));
+        let dy = Number(heldKeys.has("ArrowDown") || heldKeys.has("KeyS")) -
+          Number(heldKeys.has("ArrowUp") || heldKeys.has("KeyW"));
+        if (!dx && !dy) return;
+        const length = Math.hypot(dx, dy);
+        dx /= length;
+        dy /= length;
+        if (dx) player.face = dx > 0 ? 1 : -1;
+        const nextX = player.x + dx * player.speed * dt;
+        if (!tileBlocked(nextX, player.y)) player.x = nextX;
+        const nextY = player.y + dy * player.speed * dt;
+        if (!tileBlocked(player.x, nextY)) player.y = nextY;
+        if (selected) describeSelection();
+      }
+
+      function drawTile(x, y) {
+        const noise = (x * 37 + y * 71 + x * y * 13) % 17;
+        const shade = noise % 3;
+        ctx.fillStyle = ["#a95748", "#ad5d4b", "#a45347"][shade];
+        ctx.fillRect(x * TILE, y * TILE, TILE, TILE);
+        ctx.fillStyle = "rgba(63, 36, 39, 0.13)";
+        ctx.fillRect(x * TILE, y * TILE + TILE - 2, TILE, 2);
+        ctx.fillStyle = noise % 2 ? "rgba(239, 169, 116, 0.23)" : "rgba(79, 48, 48, 0.2)";
+        ctx.fillRect(x * TILE + 4 + noise % 19, y * TILE + 5 + (noise * 3) % 18, 2 + noise % 3, 2);
+        if (noise % 5 === 0) {
+          ctx.fillStyle = "rgba(226, 156, 111, 0.25)";
+          ctx.fillRect(x * TILE + 21, y * TILE + 10, 3, 2);
+        }
+      }
+
+      function drawTerrain() {
+        for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) drawTile(x, y);
+        for (const [x, y, size] of decorRocks) {
+          ctx.fillStyle = "#74443f";
+          ctx.fillRect(x * TILE + 3, y * TILE + 14, size * 8, 8);
+          ctx.fillStyle = "#bd7258";
+          ctx.fillRect(x * TILE + 8, y * TILE + 10, size * 5, 5);
+          ctx.fillStyle = "#55383a";
+          ctx.fillRect(x * TILE + 5, y * TILE + 21, size * 7, 3);
+        }
+        const craters = [[10, 2], [22, 3], [2, 14], [22, 14], [16, 4], [1, 8]];
+        for (const [x, y] of craters) {
+          ctx.fillStyle = "rgba(81, 46, 46, 0.28)";
+          ctx.fillRect(x * TILE + 3, y * TILE + 16, 24, 9);
+          ctx.fillStyle = "rgba(217, 137, 100, 0.34)";
+          ctx.fillRect(x * TILE + 6, y * TILE + 14, 17, 4);
+        }
+      }
+
+      function drawHabitat(facility) {
+        const x = facility.x * TILE, y = facility.y * TILE;
+        ctx.fillStyle = "#523c3e";
+        ctx.fillRect(x - 5, y + 18, facility.w * TILE + 10, facility.h * TILE - 12);
+        ctx.fillStyle = "#d0b695";
+        ctx.fillRect(x, y + 10, facility.w * TILE, facility.h * TILE - 18);
+        ctx.fillStyle = "#a77965";
+        ctx.fillRect(x + 8, y + 3, facility.w * TILE - 16, 10);
+        ctx.fillStyle = "#e5c9a5";
+        ctx.fillRect(x + 16, y + 18, 21, 14);
+        ctx.fillStyle = "#7494a1";
+        ctx.fillRect(x + 19, y + 21, 15, 8);
+        ctx.fillStyle = "#544146";
+        ctx.fillRect(x + 46, y + 29, 22, 45);
+        ctx.fillStyle = "#b88869";
+        ctx.fillRect(x + 51, y + 35, 12, 31);
+        ctx.fillStyle = "#6f4c49";
+        ctx.fillRect(x + 8, y + 77, facility.w * TILE - 16, 4);
+        ctx.fillStyle = "#f0c78e";
+        ctx.font = "bold 8px monospace";
+        ctx.fillText("HAB", x + 48, y + 91);
+      }
+
+      function drawSolar(facility) {
+        const x = facility.x * TILE, y = facility.y * TILE;
+        ctx.fillStyle = "#504447";
+        ctx.fillRect(x - 4, y + 54, facility.w * TILE + 8, 7);
+        for (let row = 0; row < 2; row++) {
+          for (let col = 0; col < 4; col++) {
+            const px = x + col * 31;
+            const py = y + row * 22;
+            ctx.fillStyle = "#243d55";
+            ctx.fillRect(px, py, 27, 18);
+            ctx.fillStyle = "#4a7186";
+            ctx.fillRect(px + 2, py + 2, 23, 2);
+            ctx.strokeStyle = "#7899a0";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 1, py + 1, 25, 16);
+            ctx.fillStyle = "#65889b";
+            ctx.fillRect(px + 13, py + 2, 1, 14);
+            ctx.fillRect(px + 2, py + 9, 23, 1);
+          }
+        }
+        ctx.fillStyle = "#d4a777";
+        ctx.fillRect(x + 54, y + 51, 18, 5);
+      }
+
+      function drawBuildPad(facility, id) {
+        const x = facility.x * TILE, y = facility.y * TILE;
+        ctx.fillStyle = "rgba(69, 54, 54, 0.8)";
+        ctx.fillRect(x, y, facility.w * TILE, facility.h * TILE);
+        ctx.strokeStyle = id === "greenhouse" ? "#7aa49a" : "#cf9c6f";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.strokeRect(x + 3, y + 3, facility.w * TILE - 6, facility.h * TILE - 6);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(240, 216, 184, 0.13)";
+        ctx.font = "bold 18px monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(facility.icon, x + facility.w * TILE / 2, y + facility.h * TILE / 2);
+        ctx.font = "bold 7px monospace";
+        ctx.fillStyle = "#e7c8a5";
+        ctx.fillText(id === "greenhouse" ? "GREENHOUSE" : id === "water" ? "WATER" : "O2", x + facility.w * TILE / 2, y + facility.h * TILE / 2 + 20);
+        ctx.textAlign = "left";
+        ctx.textBaseline = "alphabetic";
+      }
+
+      function drawGreenhouse(facility) {
+        const x = facility.x * TILE, y = facility.y * TILE;
+        ctx.fillStyle = "#51464a";
+        ctx.fillRect(x - 4, y + facility.h * TILE - 4, facility.w * TILE + 8, 8);
+        ctx.fillStyle = "rgba(91, 147, 143, 0.42)";
+        ctx.fillRect(x, y + 8, facility.w * TILE, facility.h * TILE - 13);
+        ctx.fillStyle = "rgba(184, 219, 192, 0.42)";
+        ctx.fillRect(x + 8, y + 9, facility.w * TILE - 16, 4);
+        ctx.strokeStyle = "#90c0b1";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x + 2, y + 7, facility.w * TILE - 4, facility.h * TILE - 12);
+        ctx.fillStyle = "rgba(190, 216, 178, 0.22)";
+        ctx.fillRect(x + 10, y + 18, 5, facility.h * TILE - 35);
+        ctx.fillRect(x + facility.w * TILE - 16, y + 18, 5, facility.h * TILE - 35);
+      }
+
+      function drawMachine(facility, kind) {
+        const x = facility.x * TILE, y = facility.y * TILE;
+        ctx.fillStyle = "#58474a";
+        ctx.fillRect(x - 3, y + 8, facility.w * TILE + 6, facility.h * TILE - 12);
+        const machineColor = kind === "water" ? "#6d9a9d"
+          : kind === "oxygen" ? "#829f84"
+            : kind === "battery" ? "#89789f" : "#648d9b";
+        ctx.fillStyle = machineColor;
+        ctx.fillRect(x + 5, y + 5, facility.w * TILE - 10, facility.h * TILE - 16);
+        ctx.fillStyle = "#d5bea0";
+        ctx.fillRect(x + 10, y + 10, facility.w * TILE - 20, 5);
+        ctx.fillStyle = "#44383d";
+        ctx.fillRect(x + 10, y + 23, facility.w * TILE - 20, 17);
+        ctx.fillStyle = kind === "water" ? "#8dc8d5"
+          : kind === "oxygen" ? "#b9dcad"
+            : kind === "battery" ? "#d2b8ed" : "#a8d8e3";
+        ctx.fillRect(x + 15, y + 27, 6, 6);
+        ctx.fillRect(x + 25, y + 27, 6, 6);
+        if (kind === "iceDrill") {
+          ctx.fillStyle = "#d4d8d4";
+          ctx.fillRect(x + 28, y + 39, 4, 13);
+          ctx.fillRect(x + 23, y + 49, 14, 3);
+        }
+        ctx.fillStyle = "#d7b38c";
+        ctx.fillRect(x + 4, y + facility.h * TILE - 9, facility.w * TILE - 8, 4);
+      }
+
+      function drawFacilities() {
+        drawSolar(facilities.solar);
+        drawHabitat(facilities.habitat);
+        if (facilities.greenhouse.built) drawGreenhouse(facilities.greenhouse);
+        else drawBuildPad(facilities.greenhouse, "greenhouse");
+        for (const id of ["water", "oxygen", "battery", "iceDrill"]) {
+          if (facilities[id].built) drawMachine(facilities[id], id);
+          else drawBuildPad(facilities[id], id);
+        }
+      }
+
+      function drawDeposit(deposit) {
+        const x = deposit.x * TILE, y = deposit.y * TILE;
+        if (deposit.type === "ice") {
+          ctx.fillStyle = "#527180";
+          ctx.fillRect(x + 4, y + 18, 24, 9);
+          ctx.fillStyle = deposit.remaining ? "#a8d8e3" : "#627a82";
+          ctx.fillRect(x + 8, y + 8, 17, 16);
+          ctx.fillStyle = "#d7eef0";
+          ctx.fillRect(x + 12, y + 7, 9, 3);
+          ctx.fillRect(x + 7, y + 14, 3, 8);
+        } else {
+          ctx.fillStyle = "#593b3d";
+          ctx.fillRect(x + 3, y + 19, 27, 9);
+          ctx.fillStyle = deposit.remaining ? "#c28b68" : "#71605b";
+          ctx.fillRect(x + 7, y + 11, 18, 13);
+          ctx.fillStyle = "#dfb185";
+          ctx.fillRect(x + 11, y + 8, 9, 5);
+          ctx.fillStyle = "#77554b";
+          ctx.fillRect(x + 21, y + 14, 7, 5);
+        }
+        if (deposit.remaining) {
+          ctx.fillStyle = "#f2dfc3";
+          ctx.font = "bold 8px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`×${deposit.remaining}`, x + 16, y + 6);
+          ctx.textAlign = "left";
+        }
+      }
+
+      function drawPlots() {
+        for (const plot of plots) {
+          const x = plot.x * TILE, y = plot.y * TILE;
+          ctx.fillStyle = "#59453c";
+          ctx.fillRect(x + 2, y + 3, TILE - 4, TILE - 5);
+          ctx.fillStyle = "#372f30";
+          ctx.fillRect(x + 5, y + 7, TILE - 10, TILE - 12);
+          ctx.fillStyle = "#87624e";
+          ctx.fillRect(x + 5, y + 6, TILE - 10, 3);
+          if (plot.crop) {
+            const growth = plot.crop.growth;
+            const stem = 5 + growth * 4;
+            ctx.fillStyle = "#a3c17d";
+            ctx.fillRect(x + 15, y + 25 - stem, 3, stem);
+            ctx.fillStyle = growth >= 3 ? "#dfc57d" : "#82ad76";
+            ctx.fillRect(x + 10, y + 20 - stem, 7, 5);
+            ctx.fillRect(x + 17, y + 16 - stem, 7, 5);
+            if (growth >= 2) {
+              ctx.fillStyle = "#c3d48b";
+              ctx.fillRect(x + 13, y + 15 - stem, 6, 5);
+            }
+            if (growth >= 3) {
+              ctx.fillStyle = "#e8d08b";
+              ctx.fillRect(x + 14, y + 8, 5, 5);
+            }
+          } else {
+            ctx.fillStyle = "rgba(225, 197, 155, 0.36)";
+            ctx.fillRect(x + 14, y + 13, 4, 4);
+          }
+        }
+      }
+
+      function drawPlayer() {
+        const x = Math.round(player.x), y = Math.round(player.y);
+        ctx.fillStyle = "rgba(48, 31, 35, 0.45)";
+        ctx.fillRect(x - 10, y + 11, 22, 5);
+        ctx.fillStyle = "#584448";
+        ctx.fillRect(x - 13, y - 7, 6, 17);
+        ctx.fillStyle = "#c78660";
+        ctx.fillRect(x - 12, y - 5, 4, 11);
+        ctx.fillStyle = "#e5d7be";
+        ctx.fillRect(x - 8, y - 10, 16, 21);
+        ctx.fillStyle = "#c28362";
+        ctx.fillRect(x - 7, y - 1, 14, 8);
+        ctx.fillStyle = "#f1e5cf";
+        ctx.fillRect(x - 8, y - 18, 16, 12);
+        ctx.fillRect(x - 5, y - 21, 10, 4);
+        ctx.fillStyle = "#638b97";
+        ctx.fillRect(x - 5, y - 15, 11, 6);
+        ctx.fillStyle = "#b8d7d4";
+        ctx.fillRect(x - 4, y - 14, 4, 2);
+        ctx.fillStyle = "#e8d2ae";
+        ctx.fillRect(x + player.face * 4, y - 13, 2, 2);
+        ctx.fillStyle = "#f2e8d5";
+        ctx.fillRect(x - 13, y - 5, 4, 9);
+        ctx.fillRect(x + 9, y - 5, 4, 9);
+        ctx.fillStyle = "#635057";
+        ctx.fillRect(x - 9, y + 8, 7, 5);
+        ctx.fillRect(x + 2, y + 8, 7, 5);
+        ctx.fillStyle = "#b9d7ce";
+        ctx.fillRect(x - 2, y + 2, 5, 4);
+        ctx.fillStyle = "#d7a974";
+        ctx.fillRect(x - 1, y + 2, 3, 3);
+      }
+
+      function drawSelection() {
+        const entity = selectedEntity();
+        if (!entity) return;
+        ctx.strokeStyle = "#f4d18c";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([3, 3]);
+        if (selected.kind === "deposit") {
+          ctx.strokeRect(entity.x * TILE + 1, entity.y * TILE + 1, TILE - 2, TILE - 2);
+        } else {
+          ctx.strokeRect(entity.x * TILE + 1, entity.y * TILE + 1, entity.w * TILE - 2, entity.h * TILE - 2);
+        }
+        ctx.setLineDash([]);
+      }
+
+      function drawEnvironment() {
+        const current = environment();
+        if (current.night) {
+          ctx.fillStyle = "rgba(23, 27, 52, 0.42)";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "rgba(216, 222, 245, 0.62)";
+          for (let i = 0; i < 28; i++) {
+            const x = (i * 97 + 41) % WIDTH;
+            const y = (i * 53 + 23) % HEIGHT;
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+        if (current.storm) {
+          ctx.fillStyle = "rgba(207, 139, 103, 0.22)";
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          ctx.fillStyle = "rgba(247, 194, 147, 0.58)";
+          for (let i = 0; i < 30; i++) {
+            const x = (i * 127 + solClock * (95 + i % 4 * 18)) % WIDTH;
+            const y = (i * 71 + (i % 6) * 17) % HEIGHT;
+            ctx.fillRect(x, y, 11 + i % 8, 2);
+          }
+        }
+      }
+
+      function render() {
+        drawTerrain();
+        drawFacilities();
+        if (facilities.greenhouse.built) drawPlots();
+        deposits.forEach(drawDeposit);
+        drawSelection();
+        drawPlayer();
+        drawEnvironment();
+      }
+
+      function canvasPosition(event) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - rect.left) * WIDTH / rect.width,
+          y: (event.clientY - rect.top) * HEIGHT / rect.height
+        };
+      }
+
+      function selectAt(x, y) {
+        const tileX = Math.floor(x / TILE);
+        const tileY = Math.floor(y / TILE);
+        const plot = facilities.greenhouse.built ? plotAt(tileX, tileY) : null;
+        if (plot) {
+          usePlot(plot);
+          return;
+        }
+        const deposit = deposits.find(item => item.x === tileX && item.y === tileY);
+        if (deposit) {
+          setSelection("deposit", deposit.id);
+          return;
+        }
+        const facilityEntry = Object.entries(facilities).find(([id, facility]) =>
+          !["habitat", "solar"].includes(id) &&
+          tileX >= facility.x && tileX < facility.x + facility.w &&
+          tileY >= facility.y && tileY < facility.y + facility.h
+        );
+        if (facilityEntry) {
+          setSelection("facility", facilityEntry[0]);
+          return;
+        }
+        selected = null;
+        describeSelection();
+      }
+
+      canvas.addEventListener("click", event => {
+        if (!running) return;
+        const point = canvasPosition(event);
+        selectAt(point.x, point.y);
+      });
+      actionButton.addEventListener("click", interact);
+      $("nextSol").addEventListener("click", nextSol);
+      $("eatButton").addEventListener("click", () => consumeSupply("food"));
+      $("drinkButton").addEventListener("click", () => consumeSupply("water"));
+      $("restartButton").addEventListener("click", resetGame);
+      $("seedButton").addEventListener("click", () => {
+        const available = ["potato", "iceleaf", "aurora"].filter(type => seedInventory(type) > 0);
+        if (!available.length) {
+          showNotice("심을 수 있는 씨앗이 없습니다.");
+          return;
+        }
+        const currentIndex = available.indexOf(activeSeed);
+        activeSeed = available[(currentIndex + 1) % available.length];
+        updateSeedButton();
+        showNotice(`선택 품종: ${seedLabel()}`);
+      });
+      window.addEventListener("keydown", event => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(event.code)) event.preventDefault();
+        heldKeys.add(event.code);
+        if (event.code === "KeyE" && !event.repeat) interact();
+      });
+      window.addEventListener("keyup", event => heldKeys.delete(event.code));
+      window.addEventListener("blur", () => heldKeys.clear());
+
+      function frame(time) {
+        const dt = Math.min((time - lastTime) / 1000 || 0, 0.04);
+        lastTime = time;
+        if (running) {
+          movePlayer(dt);
+          updateSurvival(dt);
+        }
+        render();
+        requestAnimationFrame(frame);
+      }
+
+      renderResources();
+      describeSelection();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

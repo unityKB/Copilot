@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Gravity Shift 4D — Three.js Prototype</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #11131d;
+      color: #cad3f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas { display: block; }
+
+    /* 상단 HUD */
+    #hud {
+      position: fixed;
+      top: 16px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .badge {
+      background: rgba(24, 25, 38, 0.78);
+      border: 1px solid rgba(138, 173, 244, 0.25);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .badge span { color: #8aadf4; font-variant-numeric: tabular-nums; }
+    .badge.warn span { color: #eed49f; }
+
+    /* 중앙 오버레이 (시작 / 게임오버) */
+    #overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: rgba(17, 19, 29, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+    #overlay h1 {
+      font-size: 36px;
+      font-weight: 800;
+      color: #cad3f5;
+      margin-bottom: 10px;
+      letter-spacing: -0.5px;
+    }
+    #overlay h1 span { color: #8aadf4; }
+    #overlay p {
+      font-size: 15px;
+      color: #a5adcb;
+      line-height: 1.6;
+      max-width: 420px;
+      margin-bottom: 24px;
+    }
+    #startBtn {
+      background: #8aadf4;
+      color: #181926;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, background 0.15s;
+    }
+    #startBtn:hover { background: #a6da95; transform: translateY(-1px); }
+    #startBtn:active { transform: translateY(1px); }
+
+    /* 태블릿/모바일 터치 컨트롤 */
+    #touchControls {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 15;
+      pointer-events: none;
+    }
+    .t-btn {
+      pointer-events: auto;
+      background: rgba(36, 39, 58, 0.72);
+      border: 1px solid rgba(138, 173, 244, 0.3);
+      color: #cad3f5;
+      border-radius: 12px;
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+    .t-btn:active { background: rgba(138, 173, 244, 0.35); }
+    @media (min-width: 1024px) {
+      #touchControls { opacity: 0.45; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="hud">
+    <div class="badge">SCORE <span id="scoreEl">0</span></div>
+    <div class="badge warn">BEST <span id="bestEl">0</span></div>
+    <div class="badge">GRAVITY <span id="gravEl">DOWN</span></div>
+  </div>
+
+  <div id="overlay">
+    <h1>GRAVITY <span>SHIFT 4</span></h1>
+    <p id="overlayDesc">
+      4면 터널 안에서 중력을 90° 회전하며 장애물을 피하세요.<br/>
+      <strong>← / → (또는 Q / E)</strong> : 중력 회전 &nbsp;|&nbsp; <strong>Space / ↑</strong> : 점프
+    </p>
+    <button id="startBtn">PLAY</button>
+  </div>
+
+  <div id="touchControls">
+    <button class="t-btn" id="btnLeft">⟲ 좌회전</button>
+    <button class="t-btn" id="btnJump">▲ 점프</button>
+    <button class="t-btn" id="btnRight">우회전 ⟳</button>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // ==========================================
+    // 1. 기본 씬 / 카메라 / 렌더러 설정
+    // ==========================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x11131d);
+    scene.fog = new THREE.FogExp2(0x11131d, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 200);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    document.body.appendChild(renderer.domElement);
+
+    // 조명 (Catppuccin Macchiato 영감 컬러)
+    const ambientLight = new THREE.AmbientLight(0xcad3f5, 0.65);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0x8aadf4, 1.2);
+    dirLight.position.set(5, 10, 10);
+    scene.add(dirLight);
+
+    const rimLight = new THREE.PointLight(0xc6a0f6, 1.0, 40);
+    rimLight.position.set(0, 0, -5);
+    scene.add(rimLight);
+
+    // ==========================================
+    // 2. 터널 & 게임 상수
+    // ==========================================
+    const TUNNEL_RADIUS = 5;     // 터널 중심에서 각 벽까지 거리 (너비/높이 = 10)
+    const SEGMENT_LEN = 12;      // 터널 세그먼트 길이
+    const SEGMENT_COUNT = 12;    // 동시 표시 세그먼트 수
+    const PLAYER_SIZE = 0.9;
+    const SIDE_NAMES = ["DOWN", "RIGHT", "UP", "LEFT"];
+
+    // 4면(0:아래, 1:오른쪽, 2:위, 3:왼쪽)에 따른 위치/회전 계산 헬퍼
+    // tunnelGroup을 회전시키지 않고 카메라와 플레이어를 중력에 맞춰 회전
+    let gravitySide = 0;         // 0=DOWN, 1=RIGHT, 2=UP, 3=LEFT
+    let currentCamAngle = 0;
+    let targetCamAngle = 0;
+
+    // 터널 세그먼트 생성
+    const tunnelSegments = [];
+    const wallColors = [0x1e2030, 0x24273a];
+    const gridLineMat = new THREE.LineBasicMaterial({ color: 0x363a4f, transparent: true, opacity: 0.7 });
+
+    function createTunnelSegment(zPos, index) {
+      const group = new THREE.Group();
+      group.position.z = zPos;
+
+      const planeGeo = new THREE.PlaneGeometry(TUNNEL_RADIUS * 2, SEGMENT_LEN);
+      const wallMat = new THREE.MeshStandardMaterial({
+        color: wallColors[index % 2],
+        roughness: 0.85,
+        metalness: 0.15,
+        side: THREE.DoubleSide
+      });
+
+      const edgesGeo = new THREE.EdgesGeometry(planeGeo);
+
+      // 4개의 벽 배치 (0:아래, 1:오른쪽, 2:위, 3:왼쪽)
+      const configs = [
+        { pos: [0, -TUNNEL_RADIUS, 0], rot: [-Math.PI / 2, 0, 0] },
+        { pos: [TUNNEL_RADIUS, 0, 0],  rot: [0, -Math.PI / 2, 0] },
+        { pos: [0, TUNNEL_RADIUS, 0],  rot: [Math.PI / 2, 0, 0] },
+        { pos: [-TUNNEL_RADIUS, 0, 0], rot: [0, Math.PI / 2, 0] }
+      ];
+
+      configs.forEach(cfg => {
+        const mesh = new THREE.Mesh(planeGeo, wallMat);
+        mesh.position.set(...cfg.pos);
+        mesh.rotation.set(...cfg.rot);
+        group.add(mesh);
+
+        const wire = new THREE.LineSegments(edgesGeo, gridLineMat);
+        wire.position.set(...cfg.pos);
+        wire.rotation.set(...cfg.rot);
+        group.add(wire);
+      });
+
+      scene.add(group);
+      return group;
+    }
+
+    for (let i = 0; i < SEGMENT_COUNT; i++) {
+      tunnelSegments.push(createTunnelSegment(-i * SEGMENT_LEN, i));
+    }
+
+    // ==========================================
+    // 3. 플레이어 (로컬 좌표계: 항상 아래가 바닥)
+    // ==========================================
+    const playerPivot = new THREE.Group(); // 터널 중심을 기준으로 중력 각도만큼 회전
+    scene.add(playerPivot);
+
+    const playerGeo = new THREE.BoxGeometry(PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE);
+    const playerMat = new THREE.MeshStandardMaterial({
+      color: 0x8aadf4,
+      emissive: 0x243b6b,
+      roughness: 0.25,
+      metalness: 0.4
+    });
+    const playerMesh = new THREE.Mesh(playerGeo, playerMat);
+    const playerEdges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(playerGeo),
+      new THREE.LineBasicMaterial({ color: 0xcad3f5 })
+    );
+    playerMesh.add(playerEdges);
+    playerPivot.add(playerMesh);
+
+    // 플레이어 물리 변수 (로컬 Y: 바닥 기준 높이)
+    const groundY = -TUNNEL_RADIUS + PLAYER_SIZE / 2;
+    let playerLocalY = groundY;
+    let velY = 0;
+    let isGrounded = true;
+    const JUMP_FORCE = 16.5;
+    const GRAVITY_ACCEL = 42;
+
+    // 카메라를 playerPivot 안에 두어 부드럽게 따라가도록 배치
+    playerPivot.add(camera);
+    camera.position.set(0, -1.2, 8.8);
+    camera.lookAt(0, -1.5, -18);
+
+    // ==========================================
+    // 4. 장애물 & 에너지 코어 풀
+    // ==========================================
+    const obstacles = [];
+    const coins = [];
+
+    const obstacleMat = new THREE.MeshStandardMaterial({
+      color: 0xed8796,
+      emissive: 0x4c1d24,
+      roughness: 0.4
+    });
+    const coinGeo = new THREE.OctahedronGeometry(0.55, 0);
+    const coinMat = new THREE.MeshStandardMaterial({
+      color: 0xeed49f,
+      emissive: 0x7c5c19,
+      roughness: 0.2,
+      metalness: 0.6
+    });
+
+    function spawnRow(zPos) {
+      // 4면 중 1~2면에 장애물 배치 (최소 1면은 반드시 통과 가능)
+      const count = Math.random() < 0.45 ? 2 : 1;
+      const sides = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+
+      for (let i = 0; i < count; i++) {
+        const side = sides[i];
+        const blockH = 2.0 + Math.random() * 1.1;
+        const blockW = TUNNEL_RADIUS * 1.45;
+        const geo = new THREE.BoxGeometry(blockW, blockH, 1.4);
+        const mesh = new THREE.Mesh(geo, obstacleMat);
+
+        const pivot = new THREE.Group();
+        pivot.rotation.z = side * (Math.PI / 2);
+        mesh.position.set(0, -TUNNEL_RADIUS + blockH / 2, zPos);
+        pivot.add(mesh);
+
+        scene.add(pivot);
+        obstacles.push({
+          pivot,
+          mesh,
+          side,
+          z: zPos,
+          height: blockH
+        });
+      }
+
+      // 40% 확률로 안전한 면에 황금 코어 배치
+      if (Math.random() < 0.45) {
+        const safeSide = sides[3];
+        const cMesh = new THREE.Mesh(coinGeo, coinMat);
+        const cPivot = new THREE.Group();
+        cPivot.rotation.z = safeSide * (Math.PI / 2);
+        cMesh.position.set(0, -TUNNEL_RADIUS + 1.1, zPos);
+        cPivot.add(cMesh);
+        scene.add(cPivot);
+        coins.push({ pivot: cPivot, mesh: cMesh, side: safeSide, z: zPos });
+      }
+    }
+
+    // ==========================================
+    // 5. 게임 상태 & UI
+    // ==========================================
+    let isPlaying = false;
+    let speed = 22;
+    let score = 0;
+    let bestScore = Number(localStorage.getItem("gravity_shift_best") || 0);
+    let spawnTimer = 0;
+
+    const scoreEl = document.getElementById("scoreEl");
+    const bestEl = document.getElementById("bestEl");
+    const gravEl = document.getElementById("gravEl");
+    const overlay = document.getElementById("overlay");
+    const overlayDesc = document.getElementById("overlayDesc");
+    const startBtn = document.getElementById("startBtn");
+    bestEl.textContent = bestScore;
+
+    function resetGame() {
+      // 기존 장애물/코인 제거
+      obstacles.forEach(o => scene.remove(o.pivot));
+      obstacles.length = 0;
+      coins.forEach(c => scene.remove(c.pivot));
+      coins.length = 0;
+
+      gravitySide = 0;
+      currentCamAngle = 0;
+      targetCamAngle = 0;
+      playerPivot.rotation.z = 0;
+
+      playerLocalY = groundY;
+      velY = 0;
+      isGrounded = true;
+
+      speed = 22;
+      score = 0;
+      spawnTimer = 0;
+      scoreEl.textContent = "0";
+      gravEl.textContent = SIDE_NAMES[0];
+
+      // 초기 장애물 배치
+      for (let i = 1; i <= 5; i++) {
+        spawnRow(-i * 22 - 12);
+      }
+
+      overlay.style.display = "none";
+      isPlaying = true;
+    }
+
+    function gameOver() {
+      isPlaying = false;
+      const finalScore = Math.floor(score);
+      if (finalScore > bestScore) {
+        bestScore = finalScore;
+        localStorage.setItem("gravity_shift_best", bestScore);
+        bestEl.textContent = bestScore;
+      }
+      overlayDesc.innerHTML = `충돌했습니다! 최종 점수: <strong style="color:#8aadf4">${finalScore}</strong><br/>다시 도전해 최고 기록을 경신해보세요.`;
+      startBtn.textContent = "RETRY";
+      overlay.style.display = "flex";
+    }
+
+    // ==========================================
+    // 6. 입력 처리 (중력 회전 & 점프)
+    // ==========================================
+    function rotateGravity(dir) {
+      if (!isPlaying) return;
+      gravitySide = (gravitySide + dir + 4) % 4;
+      targetCamAngle += dir * (Math.PI / 2);
+      gravEl.textContent = SIDE_NAMES[gravitySide];
+      // 회전 직후에는 살짝 공중에 뜬 상태로 처리해 자연스럽게 낙하
+      isGrounded = false;
+    }
+
+    function jump() {
+      if (!isPlaying || !isGrounded) return;
+      velY = JUMP_FORCE;
+      isGrounded = false;
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "ArrowLeft" || e.code === "KeyQ" || e.code === "KeyA") {
+        rotateGravity(-1);
+      } else if (e.code === "ArrowRight" || e.code === "KeyE" || e.code === "KeyD") {
+        rotateGravity(1);
+      } else if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    document.getElementById("btnLeft").addEventListener("pointerdown", () => rotateGravity(-1));
+    document.getElementById("btnRight").addEventListener("pointerdown", () => rotateGravity(1));
+    document.getElementById("btnJump").addEventListener("pointerdown", () => jump());
+    startBtn.addEventListener("click", resetGame);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==========================================
+    // 7. 메인 루프
+    // ==========================================
+    let lastTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (isPlaying) {
+        // 속도 점진 상승 & 점수 증가
+        speed = Math.min(48, speed + dt * 0.55);
+        score += dt * speed * 0.5;
+        scoreEl.textContent = Math.floor(score);
+
+        // 부드러운 카메라/피벗 중력 회전
+        currentCamAngle += (targetCamAngle - currentCamAngle) * Math.min(1, dt * 12);
+        playerPivot.rotation.z = currentCamAngle;
+
+        // 중력 및 점프 물리
+        velY -= GRAVITY_ACCEL * dt;
+        playerLocalY += velY * dt;
+        if (playerLocalY <= groundY) {
+          playerLocalY = groundY;
+          velY = 0;
+          isGrounded = true;
+        }
+        playerMesh.position.y = playerLocalY;
+        playerMesh.rotation.x -= dt * 6; // 달리는 느낌의 회전
+
+        // 터널 스크롤
+        for (const seg of tunnelSegments) {
+          seg.position.z += speed * dt;
+          if (seg.position.z > SEGMENT_LEN) {
+            seg.position.z -= SEGMENT_COUNT * SEGMENT_LEN;
+          }
+        }
+
+        // 장애물 스폰
+        spawnTimer += speed * dt;
+        if (spawnTimer > 20) {
+          spawnTimer = 0;
+          spawnRow(-120);
+        }
+
+        // 장애물 이동 및 충돌 판정
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const o = obstacles[i];
+          o.z += speed * dt;
+          o.mesh.position.z = o.z;
+
+          // Z축 충돌 범위 체크 & 같은 면(side)에 있는지 확인
+          if (Math.abs(o.z - 0) < 0.95 && o.side === gravitySide) {
+            const playerBottom = playerLocalY - PLAYER_SIZE / 2;
+            const obstacleTop = -TUNNEL_RADIUS + o.height;
+            if (playerBottom < obstacleTop - 0.15) {
+              gameOver();
+              break;
+            }
+          }
+
+          if (o.z > 12) {
+            scene.remove(o.pivot);
+            obstacles.splice(i, 1);
+          }
+        }
+
+        // 코어(코인) 이동 및 획득 판정
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const c = coins[i];
+          c.z += speed * dt;
+          c.mesh.position.z = c.z;
+          c.mesh.rotation.y += dt * 3.5;
+
+          if (Math.abs(c.z - 0) < 1.1 && c.side === gravitySide) {
+            const distY = Math.abs(playerLocalY - c.mesh.position.y);
+            if (distY < 1.3) {
+              score += 50;
+              scene.remove(c.pivot);
+              coins.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (c.z > 12) {
+            scene.remove(c.pivot);
+            coins.splice(i, 1);
+          }
+        }
+      } else {
+        // 대기 화면에서도 은은하게 터널이 흐르는 연출
+        for (const seg of tunnelSegments) {
+          seg.position.z += 6 * dt;
+          if (seg.position.z > SEGMENT_LEN) {
+            seg.position.z -= SEGMENT_COUNT * SEGMENT_LEN;
+          }
+        }
+        playerMesh.position.y = groundY;
+        playerMesh.rotation.y += dt * 1.2;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
