@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f7f2" />
+  <meta name="description" content="베이지안 평점과 가격대를 함께 살펴보는 가성비 맛집 탐색 초안" />
+  <title>한끼픽 | 가성비 맛집 찾기</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #20251e;
+      --muted: #798174;
+      --line: #e7e9df;
+      --paper: #f6f7f2;
+      --card: #fff;
+      --green: #477a4b;
+      --green-dark: #315d37;
+      --green-soft: #edf4e9;
+      --orange: #e28b43;
+      --orange-soft: #fff3e6;
+      --shadow: 0 8px 28px rgba(43, 57, 37, .06);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px; margin: 0; background: var(--paper); color: var(--ink);
+      font-family: Inter, Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(1240px, 100% - 40px); margin: 0 auto; padding: 26px 0 45px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 28px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-mark {
+      display: grid; width: 38px; height: 38px; place-items: center; border-radius: 12px;
+      background: var(--green); color: #fff; font-size: 18px; font-weight: 850;
+    }
+    .brand-name { font-size: 15px; font-weight: 850; letter-spacing: -.04em; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .prototype-badge { padding: 7px 10px; border: 1px solid #edd8b9; border-radius: 99px; background: #fff8ee; color: #9a652e; font-size: 10px; font-weight: 750; }
+    .hero { display: flex; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: 18px; }
+    .eyebrow { margin: 0 0 7px; color: var(--green); font-size: 10px; font-weight: 850; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(26px, 4vw, 37px); letter-spacing: -.06em; line-height: 1.2; }
+    .hero-copy { max-width: 470px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+    .demo-notice {
+      display: flex; align-items: start; gap: 9px; padding: 11px 13px; margin-bottom: 14px;
+      border: 1px solid #f0dfc9; border-radius: 11px; background: #fffaf3;
+      color: #795e3e; font-size: 10px; line-height: 1.6;
+    }
+    .demo-notice strong { color: #654723; }
+    .search-panel { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+    .filter-form { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(3, minmax(120px, .7fr)) auto; align-items: end; gap: 9px; }
+    .field { display: grid; gap: 5px; min-width: 0; }
+    .field label { color: #66705f; font-size: 9px; font-weight: 800; }
+    .field input, .field select {
+      width: 100%; min-width: 0; height: 38px; padding: 0 10px;
+      border: 1px solid #dfe4d9; border-radius: 8px; background: #fff; color: var(--ink); font-size: 11px;
+    }
+    .field input:focus, .field select:focus { border-color: #85aa7e; outline: 3px solid rgba(71, 122, 75, .12); }
+    .search-button {
+      min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px;
+      background: var(--green); color: white; font-size: 11px; font-weight: 800;
+    }
+    .search-button:hover { background: var(--green-dark); }
+    .filter-foot { display: flex; justify-content: space-between; gap: 10px; margin: 9px 1px 0; color: #8a9284; font-size: 9px; }
+    .dashboard { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr); align-items: start; gap: 14px; margin-top: 14px; }
+    .panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 15px; border-bottom: 1px solid #edf0e9; }
+    .panel-title { margin: 0; font-size: 13px; font-weight: 850; letter-spacing: -.025em; }
+    .panel-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 9px; }
+    .result-count { flex: 0 0 auto; padding: 5px 8px; border-radius: 99px; background: var(--green-soft); color: var(--green-dark); font-size: 9px; font-weight: 800; }
+    .sort-control { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; }
+    .sort-control select { height: 30px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: 9px; }
+    .restaurant-list { display: grid; gap: 8px; padding: 10px; }
+    .restaurant-card { padding: 11px; border: 1px solid #e9ece4; border-radius: 11px; background: #fff; transition: border-color .15s, box-shadow .15s, transform .15s; }
+    .restaurant-card:hover { border-color: #c7d8bd; transform: translateY(-1px); }
+    .restaurant-card.selected { border-color: #8caf82; box-shadow: 0 0 0 3px rgba(71, 122, 75, .09); }
+    .card-main { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+    .restaurant-name { margin: 0; font-size: 12px; font-weight: 850; }
+    .restaurant-meta { display: flex; flex-wrap: wrap; gap: 5px 8px; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .price { color: #59634f; font-weight: 800; letter-spacing: .04em; }
+    .value-pill { flex: 0 0 auto; min-width: 62px; padding: 6px 7px; border-radius: 9px; background: var(--green-soft); color: var(--green-dark); text-align: center; }
+    .value-pill span { display: block; font-size: 8px; font-weight: 700; }
+    .value-pill strong { display: block; margin-top: 1px; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .scores { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding-top: 9px; border-top: 1px solid #f0f1ec; }
+    .score-label { display: block; color: #899183; font-size: 8px; }
+    .score-value { display: block; margin-top: 2px; color: #46513f; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .score-value.rating { color: #b87530; }
+    .confidence { height: 3px; overflow: hidden; margin-top: 5px; border-radius: 9px; background: #edf0e9; }
+    .confidence span { display: block; height: 100%; border-radius: inherit; background: #a6c497; }
+    .empty-state { padding: 32px 15px; color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; }
+    .map-wrap { position: relative; min-height: 470px; overflow: hidden; background: #e8eee1; }
+    .map-canvas {
+      position: absolute; inset: 0; overflow: hidden;
+      background-color: #e8eee1;
+      background-image:
+        linear-gradient(27deg, transparent 0 47%, #fff 47.3% 48.4%, #d6ddce 48.5% 48.9%, transparent 49.1%),
+        linear-gradient(115deg, transparent 0 31%, #fff 31.3% 32.3%, #d6ddce 32.4% 32.8%, transparent 33%),
+        linear-gradient(3deg, transparent 0 67%, #fff 67.2% 68.1%, #d6ddce 68.2% 68.6%, transparent 68.8%),
+        linear-gradient(83deg, transparent 0 74%, #fff 74.2% 75.2%, #d6ddce 75.3% 75.7%, transparent 75.9%),
+        repeating-linear-gradient(0deg, transparent 0 59px, rgba(255,255,255,.5) 60px 62px, transparent 63px 99px),
+        repeating-linear-gradient(90deg, transparent 0 72px, rgba(255,255,255,.48) 73px 75px, transparent 76px 119px);
+    }
+    .map-canvas::before, .map-canvas::after { position: absolute; content: ""; pointer-events: none; }
+    .map-canvas::before { top: 9%; left: 8%; width: 21%; height: 18%; border-radius: 44% 56% 53% 47%; background: #d4e5c8; transform: rotate(-14deg); }
+    .map-canvas::after { right: -10%; bottom: -17%; width: 49%; height: 28%; border-radius: 50%; background: #d6e8d5; transform: rotate(-18deg); }
+    .map-label { position: absolute; z-index: 1; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.78); color: #72806c; font-size: 8px; }
+    .map-label.one { top: 19%; left: 37%; }
+    .map-label.two { top: 51%; left: 12%; }
+    .map-label.three { right: 12%; bottom: 25%; }
+    .map-disclaimer {
+      position: absolute; z-index: 3; right: 10px; bottom: 10px; left: 10px;
+      padding: 8px 10px; border: 1px solid rgba(226, 231, 220, .9); border-radius: 8px;
+      background: rgba(255,255,255,.92); color: #727d6d; font-size: 9px; text-align: center;
+    }
+    .map-marker {
+      position: absolute; z-index: 2; display: grid; width: 34px; height: 34px; place-items: center;
+      border: 2px solid white; border-radius: 50% 50% 50% 4px; background: var(--green);
+      box-shadow: 0 3px 9px rgba(33, 56, 34, .25); color: white; font-size: 9px; font-weight: 850;
+      transform: translate(-50%, -100%) rotate(-45deg);
+    }
+    .map-marker span { transform: rotate(45deg); }
+    .map-marker:hover, .map-marker.selected { z-index: 4; background: var(--orange); transform: translate(-50%, -100%) rotate(-45deg) scale(1.12); }
+    .map-marker:focus-visible { outline: 3px solid #293d28; outline-offset: 3px; }
+    .map-status { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.92); color: #63705d; font-size: 9px; font-weight: 750; }
+    .formula-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .formula-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .formula-card h2 { margin: 0; font-size: 10px; }
+    .formula { margin: 7px 0 0; color: #4c5946; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; line-height: 1.7; overflow-wrap: anywhere; }
+    .formula-note { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+    .status { min-height: 18px; padding: 0 12px 10px; color: var(--muted); font-size: 9px; }
+    .status.error { color: #a84c3d; }
+    footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); color: #899183; font-size: 9px; line-height: 1.6; text-align: center; }
+    @media (max-width: 860px) {
+      .filter-form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .field.region { grid-column: span 2; }
+      .dashboard { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .map-wrap { min-height: 410px; }
+    }
+    @media (max-width: 620px) {
+      .app { width: min(100% - 24px, 520px); padding-top: 18px; }
+      .topbar { margin-bottom: 22px; }
+      .hero { align-items: start; flex-direction: column; gap: 8px; }
+      .filter-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field.region { grid-column: 1 / -1; }
+      .search-button { grid-column: 1 / -1; }
+      .filter-foot { flex-direction: column; gap: 3px; }
+      .dashboard { grid-template-columns: 1fr; }
+      .map-panel { grid-row: 1; }
+      .map-wrap { min-height: 320px; }
+      .formula-panel { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">밥</span>
+        <div>
+          <div class="brand-name">한끼픽</div>
+          <div class="brand-caption">평점과 가격을 함께 보는 맛집 탐색</div>
+        </div>
+      </div>
+      <span class="prototype-badge">UI 초안 · 데모 데이터</span>
+    </header>
+
+    <section class="hero" aria-labelledby="pageTitle">
+      <div>
+        <p class="eyebrow">SMART LOCAL FOOD FINDER</p>
+        <h1 id="pageTitle">별점은 믿을 만하게,<br />한 끼는 합리적으로.</h1>
+      </div>
+      <p class="hero-copy">평점 하나만 보지 않고 평가 수와 가격대까지 함께 살펴봅니다. 적은 리뷰에 흔들리지 않도록 베이지안 평균으로 평점을 보정해 가성비 후보를 찾아보세요.</p>
+    </section>
+
+    <div class="demo-notice" role="note">
+      <span aria-hidden="true">ⓘ</span>
+      <span><strong>현재는 화면·점수 계산을 확인하는 초안입니다.</strong> 아래 식당과 지도 위치는 모두 예시 데이터이며 Google Maps/Places API에 연결되어 있지 않습니다.</span>
+    </div>
+
+    <section class="search-panel" aria-label="맛집 검색 조건">
+      <form class="filter-form" id="filterForm">
+        <div class="field region">
+          <label for="regionInput">지역 또는 식당</label>
+          <input id="regionInput" type="search" placeholder="예: 성수, 홍대, 국수" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="cuisineFilter">음식 종류</label>
+          <select id="cuisineFilter">
+            <option value="">전체 종류</option>
+            <option value="한식">한식</option>
+            <option value="일식">일식</option>
+            <option value="양식">양식</option>
+            <option value="분식">분식</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="priceFilter">가격대 상한</label>
+          <select id="priceFilter">
+            <option value="">전체 가격대</option>
+            <option value="1">₩ · 저렴</option>
+            <option value="2">₩₩ · 보통 이하</option>
+            <option value="3">₩₩₩ · 보통 이하</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="distanceFilter">거리 상한</label>
+          <select id="distanceFilter">
+            <option value="">전체 거리</option>
+            <option value="1">1km 이내</option>
+            <option value="2">2km 이내</option>
+            <option value="3">3km 이내</option>
+          </select>
+        </div>
+        <button class="search-button" type="submit">맛집 찾기</button>
+      </form>
+      <div class="filter-foot">
+        <span>데모 지역: 성수 · 홍대 · 을지로</span>
+        <span>실제 위치 검색은 Places API 연동 후 제공됩니다.</span>
+      </div>
+    </section>
+
+    <section class="dashboard" aria-label="맛집 검색 결과">
+      <section class="panel results-panel" aria-labelledby="resultsTitle">
+        <header class="panel-head">
+          <div>
+            <h2 class="panel-title" id="resultsTitle">가성비 후보</h2>
+            <p class="panel-subtitle">평가 수를 반영한 베이지안 평점으로 비교</p>
+          </div>
+          <div class="sort-control">
+            <label for="sortSelect">정렬</label>
+            <select id="sortSelect">
+              <option value="value">가성비순</option>
+              <option value="bayes">보정 평점순</option>
+              <option value="distance">거리순</option>
+            </select>
+          </div>
+        </header>
+        <div class="panel-head" style="padding-top:9px;padding-bottom:9px;border-bottom:0">
+          <span class="result-count" id="resultCount" aria-live="polite">0곳</span>
+          <span class="panel-subtitle">보정 평점과 가격대를 함께 반영</span>
+        </div>
+        <div class="restaurant-list" id="restaurantList"></div>
+        <div class="status" id="selectionStatus" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel map-panel" aria-labelledby="mapTitle">
+        <header class="panel-head">
+          <div>
+            <h2 class="panel-title" id="mapTitle">지도에서 보기</h2>
+            <p class="panel-subtitle">목록의 식당을 선택하면 해당 마커가 강조됩니다.</p>
+          </div>
+          <span class="result-count">MAP PREVIEW</span>
+        </header>
+        <div class="map-wrap">
+          <div class="map-canvas" id="mapCanvas" role="group" aria-label="실제 지도가 아닌 맛집 위치 관계를 보여주는 예시 지도">
+            <span class="map-label one">성수</span>
+            <span class="map-label two">홍대 · 연남</span>
+            <span class="map-label three">을지로</span>
+            <span class="map-status">가상 위치 · 축척 없음</span>
+          </div>
+          <div class="map-disclaimer">Google Maps API 연결 전 · 도로와 위치는 실제 지도가 아닌 시각화 예시입니다.</div>
+        </div>
+      </section>
+    </section>
+
+    <section class="formula-panel" aria-label="점수 계산 안내">
+      <article class="formula-card">
+        <h2>베이지안 평점 · 소표본 보정</h2>
+        <p class="formula">score = v / (v + m) × R + m / (v + m) × C</p>
+        <p class="formula-note">R: 가게 평점 · v: 평가 수 · C: 데모 기준 평균 4.1 · m: 사전 평가 수 30. 평가가 적으면 기준 평균에 더 가깝게 보정합니다.</p>
+      </article>
+      <article class="formula-card">
+        <h2>가성비 점수 · 가격대 반영</h2>
+        <p class="formula">value = 보정 평점 − 0.12 × (가격 단계 − 1)</p>
+        <p class="formula-note">현재 차감값은 동작 확인용 초안입니다. 실제 가격대 필터·가중치는 Places API 응답과 사용자 테스트를 바탕으로 조정해야 합니다.</p>
+      </article>
+    </section>
+
+    <footer>
+      데모에 표시된 식당·평점·평가 수·가격대는 모두 가상 값입니다. 실제 서비스에서는 Google Maps Platform의 최신 필드·표시·저장·귀속 정책과 요금, API 키 제한을 확인해야 합니다.
+    </footer>
+  </main>
+
+  <script>
+    const PRIOR_MEAN = 4.1;
+    const PRIOR_COUNT = 30;
+    const PRICE_PENALTY = 0.12;
+    const restaurants = [
+      { id: "sample-1", name: "골목 비빔밥", area: "성수", cuisine: "한식", rating: 4.8, reviews: 9, price: 1, distance: 0.7, x: 55, y: 34 },
+      { id: "sample-2", name: "면과 국물", area: "성수", cuisine: "한식", rating: 4.4, reviews: 340, price: 2, distance: 1.2, x: 66, y: 47 },
+      { id: "sample-3", name: "오늘의 덮밥", area: "홍대", cuisine: "일식", rating: 4.6, reviews: 84, price: 2, distance: 2.4, x: 28, y: 60 },
+      { id: "sample-4", name: "작은 파스타집", area: "연남", cuisine: "양식", rating: 4.7, reviews: 18, price: 2, distance: 2.0, x: 39, y: 69 },
+      { id: "sample-5", name: "을지로 한상", area: "을지로", cuisine: "한식", rating: 4.3, reviews: 920, price: 3, distance: 0.9, x: 78, y: 60 },
+      { id: "sample-6", name: "시장 떡볶이", area: "홍대", cuisine: "분식", rating: 4.5, reviews: 51, price: 1, distance: 1.6, x: 19, y: 43 }
+    ];
+
+    const filterForm = document.getElementById("filterForm");
+    const regionInput = document.getElementById("regionInput");
+    const cuisineFilter = document.getElementById("cuisineFilter");
+    const priceFilter = document.getElementById("priceFilter");
+    const distanceFilter = document.getElementById("distanceFilter");
+    const sortSelect = document.getElementById("sortSelect");
+    const restaurantList = document.getElementById("restaurantList");
+    const mapCanvas = document.getElementById("mapCanvas");
+    const resultCount = document.getElementById("resultCount");
+    const selectionStatus = document.getElementById("selectionStatus");
+    let selectedId = null;
+
+    function getScores(restaurant) {
+      const bayesianRating = (
+        restaurant.reviews / (restaurant.reviews + PRIOR_COUNT) * restaurant.rating
+        + PRIOR_COUNT / (restaurant.reviews + PRIOR_COUNT) * PRIOR_MEAN
+      );
+      return {
+        bayesianRating,
+        valueScore: bayesianRating - PRICE_PENALTY * (restaurant.price - 1)
+      };
+    }
+
+    function getFilteredRestaurants() {
+      const query = regionInput.value.trim().toLocaleLowerCase("ko");
+      const cuisine = cuisineFilter.value;
+      const maxPrice = Number(priceFilter.value) || Infinity;
+      const maxDistance = Number(distanceFilter.value) || Infinity;
+
+      return restaurants
+        .filter(restaurant => {
+          const matchesQuery = !query || `${restaurant.name} ${restaurant.area} ${restaurant.cuisine}`.toLocaleLowerCase("ko").includes(query);
+          return matchesQuery
+            && (!cuisine || restaurant.cuisine === cuisine)
+            && restaurant.price <= maxPrice
+            && restaurant.distance <= maxDistance;
+        })
+        .map(restaurant => ({ ...restaurant, ...getScores(restaurant) }));
+    }
+
+    function sortRestaurants(items) {
+      const mode = sortSelect.value;
+      return items.sort((a, b) => {
+        if (mode === "distance") return a.distance - b.distance;
+        if (mode === "bayes") return b.bayesianRating - a.bayesianRating || a.distance - b.distance;
+        return b.valueScore - a.valueScore || a.price - b.price || b.reviews - a.reviews;
+      });
+    }
+
+    function formatPrice(price) {
+      return "₩".repeat(price);
+    }
+
+    function renderRestaurants(items) {
+      restaurantList.replaceChildren();
+      if (items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "조건에 맞는 예시 식당이 없습니다. 검색어나 필터를 바꿔 보세요.";
+        restaurantList.append(empty);
+        return;
+      }
+
+      items.forEach(restaurant => {
+        const card = document.createElement("article");
+        card.className = `restaurant-card${restaurant.id === selectedId ? " selected" : ""}`;
+        const selectButton = document.createElement("button");
+        selectButton.type = "button";
+        selectButton.style.cssText = "display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left";
+        selectButton.setAttribute("aria-label", `${restaurant.name}, ${restaurant.area}, 가성비 점수 ${restaurant.valueScore.toFixed(2)} 선택`);
+
+        const main = document.createElement("div");
+        main.className = "card-main";
+        const details = document.createElement("div");
+        const name = document.createElement("h3");
+        name.className = "restaurant-name";
+        name.textContent = restaurant.name;
+        const meta = document.createElement("div");
+        meta.className = "restaurant-meta";
+        meta.textContent = `${restaurant.area} · ${restaurant.cuisine} · ${restaurant.distance.toFixed(1)}km · ${formatPrice(restaurant.price)}`;
+        details.append(name, meta);
+
+        const value = document.createElement("div");
+        value.className = "value-pill";
+        const valueLabel = document.createElement("span");
+        valueLabel.textContent = "가성비 점수";
+        const valueNumber = document.createElement("strong");
+        valueNumber.textContent = restaurant.valueScore.toFixed(2);
+        value.append(valueLabel, valueNumber);
+        main.append(details, value);
+
+        const scores = document.createElement("div");
+        scores.className = "scores";
+        const ratingScore = document.createElement("div");
+        const ratingLabel = document.createElement("span");
+        ratingLabel.className = "score-label";
+        ratingLabel.textContent = "원래 별점";
+        const ratingValue = document.createElement("span");
+        ratingValue.className = "score-value rating";
+        ratingValue.textContent = `★ ${restaurant.rating.toFixed(1)}`;
+        ratingScore.append(ratingLabel, ratingValue);
+        const reviewsScore = document.createElement("div");
+        const reviewsLabel = document.createElement("span");
+        reviewsLabel.className = "score-label";
+        reviewsLabel.textContent = "평가 수";
+        const reviewsValue = document.createElement("span");
+        reviewsValue.className = "score-value";
+        reviewsValue.textContent = `${restaurant.reviews.toLocaleString("ko-KR")}개`;
+        reviewsScore.append(reviewsLabel, reviewsValue);
+        const bayesScore = document.createElement("div");
+        const bayesLabel = document.createElement("span");
+        bayesLabel.className = "score-label";
+        bayesLabel.textContent = "베이지안 평점";
+        const bayesValue = document.createElement("span");
+        bayesValue.className = "score-value";
+        bayesValue.textContent = `${restaurant.bayesianRating.toFixed(2)} / 5`;
+        const confidence = document.createElement("div");
+        confidence.className = "confidence";
+        const confidenceBar = document.createElement("span");
+        confidenceBar.style.width = `${Math.min(100, restaurant.reviews / (restaurant.reviews + PRIOR_COUNT) * 100)}%`;
+        confidence.append(confidenceBar);
+        bayesScore.append(bayesLabel, bayesValue, confidence);
+        scores.append(ratingScore, reviewsScore, bayesScore);
+        selectButton.append(main, scores);
+        selectButton.addEventListener("click", () => {
+          selectedId = restaurant.id;
+          selectionStatus.classList.remove("error");
+          selectionStatus.textContent = `${restaurant.name} 선택됨 · 실제 장소 상세와 길찾기는 Google Maps API 연동 후 제공됩니다.`;
+          render();
+        });
+        card.append(selectButton);
+        restaurantList.append(card);
+      });
+    }
+
+    function renderMarkers(items) {
+      mapCanvas.querySelectorAll(".map-marker").forEach(marker => marker.remove());
+      items.forEach(restaurant => {
+        const marker = document.createElement("button");
+        marker.type = "button";
+        marker.className = `map-marker${restaurant.id === selectedId ? " selected" : ""}`;
+        marker.style.left = `${restaurant.x}%`;
+        marker.style.top = `${restaurant.y}%`;
+        marker.setAttribute("aria-label", `${restaurant.name}, 베이지안 평점 ${restaurant.bayesianRating.toFixed(2)}`);
+        const score = document.createElement("span");
+        score.textContent = restaurant.bayesianRating.toFixed(1);
+        marker.append(score);
+        marker.addEventListener("click", () => {
+          selectedId = restaurant.id;
+          selectionStatus.classList.remove("error");
+          selectionStatus.textContent = `${restaurant.name} 선택됨 · 지도는 위치 관계만 보여주는 예시입니다.`;
+          render();
+        });
+        mapCanvas.append(marker);
+      });
+    }
+
+    function render() {
+      const items = sortRestaurants(getFilteredRestaurants());
+      resultCount.textContent = `${items.length}곳`;
+      if (selectedId && !items.some(item => item.id === selectedId)) selectedId = null;
+      renderRestaurants(items);
+      renderMarkers(items);
+    }
+
+    filterForm.addEventListener("submit", event => {
+      event.preventDefault();
+      selectedId = null;
+      selectionStatus.textContent = "";
+      render();
+    });
+    sortSelect.addEventListener("change", render);
+    render();
+  </script>
+</body>
+</html>

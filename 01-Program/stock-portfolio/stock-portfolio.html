@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f7f4" />
+  <title>모아 | 나의 주식 포트폴리오</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #19241f;
+      --muted: #7a857e;
+      --line: #e8ece8;
+      --paper: #f5f7f4;
+      --card: #fff;
+      --green: #2c7659;
+      --green-dark: #205a43;
+      --green-soft: #eaf3ed;
+      --shadow: 0 8px 28px rgba(31, 52, 39, .055);
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: Inter, Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app { width: min(1120px, 100% - 40px); margin: 0 auto; padding: 42px 0 56px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 34px; }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-mark {
+      display: grid; width: 40px; height: 40px; place-items: center;
+      border-radius: 13px; background: var(--green); color: white; font-size: 21px;
+    }
+    .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.04em; }
+    .brand-caption { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .save-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .save-dot { width: 7px; height: 7px; border-radius: 50%; background: #55a879; }
+    .heading { margin-bottom: 22px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 0; font-size: clamp(25px, 4vw, 34px); letter-spacing: -.055em; }
+    .intro { margin: 9px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .summary { display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .summary-card, .panel {
+      min-width: 0; border: 1px solid var(--line); border-radius: 17px;
+      background: var(--card); box-shadow: var(--shadow);
+    }
+    .summary-card { padding: 19px 21px; }
+    .summary-label { color: var(--muted); font-size: 11px; font-weight: 700; }
+    .summary-value { margin-top: 8px; font-size: clamp(22px, 4vw, 29px); font-weight: 800; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+    .summary-foot { margin-top: 5px; color: var(--muted); font-size: 11px; }
+    .content { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(330px, .8fr); align-items: start; gap: 16px; }
+    .panel { padding: 21px; }
+    .panel-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: -.025em; }
+    .panel-description { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .count-badge { flex: 0 0 auto; padding: 6px 9px; border-radius: 99px; background: var(--green-soft); color: var(--green-dark); font-size: 10px; font-weight: 750; }
+    .holding-list { display: grid; gap: 9px; }
+    .holding-row { padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
+    .holding-row:focus-within { border-color: #a7c8b3; box-shadow: 0 0 0 3px rgba(65, 135, 92, .08); }
+    .asset-heading { display: grid; grid-template-columns: 120px 105px minmax(90px, .7fr) minmax(110px, 1fr) 34px; gap: 7px; }
+    .asset-heading.cash { grid-template-columns: 120px minmax(110px, 1fr) 34px; }
+    .asset-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 7px; margin-top: 8px; }
+    .asset-field { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: 9px; font-weight: 700; }
+    .asset-field input, .asset-field select, .asset-heading input, .asset-heading select {
+      width: 100%; min-width: 0; height: 33px; padding: 0 8px;
+      border: 1px solid #e5eae4; border-radius: 7px; outline: 0; background: #f8faf8; color: var(--ink);
+      font: inherit; font-size: 11px;
+    }
+    .asset-field input:focus, .asset-field select:focus, .asset-heading input:focus, .asset-heading select:focus {
+      border-color: #a7c8b3; background: #fff; box-shadow: 0 0 0 2px rgba(65, 135, 92, .08);
+    }
+    .asset-field input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+    .asset-field input[readonly] { color: #788174; background: #eef2ec; }
+    .asset-value { display: flex; min-height: 33px; align-items: center; justify-content: end; color: var(--ink); font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .asset-field.sector-field { grid-column: span 2; }
+    .asset-field[hidden] { display: none; }
+    .asset-heading .remove-button { justify-self: end; }
+    .remove-button {
+      display: grid; width: 32px; height: 32px; place-items: center;
+      border: 0; border-radius: 8px; background: transparent; color: #89938c; font-size: 17px;
+    }
+    .remove-button:hover { background: #fff0ed; color: #bd5144; }
+    .remove-button:focus-visible, .add-button:focus-visible { outline: 3px solid rgba(44, 118, 89, .25); outline-offset: 2px; }
+    .add-button {
+      display: flex; width: 100%; align-items: center; justify-content: center; gap: 7px;
+      min-height: 42px; margin-top: 11px; border: 1px dashed #cbd8cd;
+      border-radius: 10px; background: #fbfdfb; color: var(--green-dark);
+      font-size: 11px; font-weight: 750;
+    }
+    .add-button:hover { border-color: var(--green); background: #f5faf6; }
+    .chart-content { display: flex; flex-direction: column; align-items: center; }
+    .chart {
+      position: relative; display: grid; width: min(228px, 72vw); aspect-ratio: 1;
+      place-items: center; margin: 4px 0 19px; border-radius: 50%;
+      background: #edf0ed;
+    }
+    .chart::before {
+      position: absolute; width: 65%; aspect-ratio: 1; border-radius: 50%;
+      background: white; content: "";
+    }
+    .chart-center { position: relative; z-index: 1; text-align: center; pointer-events: none; }
+    .chart-center-label { color: var(--muted); font-size: 10px; }
+    .chart-center-value { margin-top: 5px; font-size: 18px; font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+    .legend { display: grid; width: 100%; gap: 10px; }
+    .legend-item { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 9px; font-size: 11px; }
+    .legend-swatch { width: 9px; height: 9px; border-radius: 3px; }
+    .legend-name { overflow: hidden; color: #455149; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .legend-value { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    .legend-value strong { margin-left: 7px; color: var(--ink); }
+    .empty-message { width: 100%; padding: 18px 13px; border-radius: 10px; background: #f7f9f7; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+    .notice { min-height: 17px; margin: 12px 1px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .notice.error { color: #a74337; }
+    .footer-note { margin-top: 16px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    @media (max-width: 820px) {
+      .asset-heading { grid-template-columns: 1fr 1fr 34px; }
+      .asset-heading .asset-type-field { grid-column: 1; }
+      .asset-heading .exchange-field { grid-column: 2; }
+      .asset-heading .ticker-field { grid-column: 1; }
+      .asset-heading .name-field { grid-column: 2; }
+      .asset-heading .remove-button { grid-column: 3; grid-row: 1; }
+      .asset-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .asset-field.sector-field { grid-column: span 2; }
+    }
+    @media (max-width: 700px) {
+      .app { width: min(100% - 28px, 520px); padding-top: 25px; }
+      .topbar { margin-bottom: 27px; }
+      .summary { grid-template-columns: 1fr 1fr; gap: 9px; }
+      .summary-card { padding: 15px; }
+      .content { grid-template-columns: 1fr; gap: 12px; }
+      .panel { padding: 17px; }
+      .chart { width: min(214px, 65vw); }
+      .chart-panel { grid-row: 1; }
+      .asset-heading { grid-template-columns: 1fr 1fr 34px; }
+      .asset-heading .asset-type-field { grid-column: 1; }
+      .asset-heading .exchange-field { grid-column: 2; }
+      .asset-heading .ticker-field { grid-column: 1; }
+      .asset-heading .name-field { grid-column: 2; }
+      .asset-heading .remove-button { grid-column: 3; grid-row: 1; }
+      .asset-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .asset-field.sector-field { grid-column: span 2; }
+    }
+    @media (max-width: 380px) {
+      .app { width: calc(100% - 22px); }
+      .summary-card { padding: 13px 11px; }
+      .asset-heading { gap: 5px; }
+      .asset-fields { gap: 6px; }
+      .legend-value { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">◔</div>
+        <div>
+          <div class="brand-name">모아</div>
+          <div class="brand-caption">나의 투자 포트폴리오</div>
+        </div>
+      </div>
+      <div class="save-status" id="saveStatus" role="status" aria-live="polite">
+        <span class="save-dot" aria-hidden="true"></span>
+        <span>USD 수동 시세 · 이 브라우저에 저장</span>
+      </div>
+    </header>
+
+    <section class="heading" aria-labelledby="pageTitle">
+      <p class="eyebrow">US ASSETS · MANUAL QUOTES</p>
+      <h1 id="pageTitle">내 투자자산, 한눈에 보기</h1>
+      <p class="intro">미국 주식과 현금·채권·코인을 기록하고, 직접 입력한 USD 단가로 평가금액과 자산 비중을 계산해 보세요.</p>
+    </section>
+
+    <section class="summary" aria-label="포트폴리오 요약">
+      <article class="summary-card">
+        <div class="summary-label">총 자산 평가액</div>
+        <div class="summary-value" id="totalValue">$0.00</div>
+        <div class="summary-foot">보유 수량 × 직접 입력한 USD 단가</div>
+      </article>
+      <article class="summary-card">
+        <div class="summary-label">보유 자산</div>
+        <div class="summary-value" id="holdingCount">0개</div>
+        <div class="summary-foot">평가액이 0보다 큰 자산</div>
+      </article>
+    </section>
+
+    <section class="content" aria-label="포트폴리오 자산과 비중 차트">
+      <section class="panel holdings-panel" aria-labelledby="holdingsTitle">
+        <div class="panel-heading">
+          <div>
+            <h2 class="panel-title" id="holdingsTitle">보유 자산</h2>
+            <p class="panel-description">미국 주식은 거래소·티커·수량을 입력하세요. 현금·채권·코인도 함께 추가할 수 있습니다.</p>
+          </div>
+          <span class="count-badge" id="holdingBadge">0개</span>
+        </div>
+        <div class="holding-list" id="holdingList"></div>
+        <button class="add-button" id="addButton" type="button"><span aria-hidden="true">＋</span> 자산 추가</button>
+        <p class="notice" id="notice" aria-live="polite"></p>
+      </section>
+
+      <section class="panel chart-panel" aria-labelledby="chartTitle">
+        <div class="panel-heading">
+          <div>
+            <h2 class="panel-title" id="chartTitle">현재 자산 비중</h2>
+            <p class="panel-description">입력한 USD 평가액을 기준으로 계산합니다.</p>
+          </div>
+        </div>
+        <div class="chart-content">
+          <div class="chart" id="chart" role="img" aria-label="입력한 자산이 없습니다">
+            <div class="chart-center">
+              <div class="chart-center-label">총 자산 평가액</div>
+              <div class="chart-center-value" id="chartTotal">$0.00</div>
+            </div>
+          </div>
+          <div class="legend" id="legend" aria-label="종목별 비중"></div>
+        </div>
+      </section>
+    </section>
+    <p class="footer-note">시세 API는 아직 연결하지 않았으며 가격과 섹터는 직접 입력합니다. 데이터는 이 브라우저에만 저장됩니다. 차트는 현재 평가 비중이며 목표 비중·리밸런싱 기능은 후속 단계입니다. 투자 판단을 위한 참고용으로 활용해 주세요.</p>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "moa-stock-portfolio-v2";
+    const LEGACY_STORAGE_KEY = "moa-stock-portfolio-v1";
+    const COLORS = ["#2c7659", "#e5a64b", "#6379ca", "#d47c63", "#8f70b4", "#49a7a0", "#dc718d", "#9aa854", "#65849a", "#bd8657"];
+    const ASSET_TYPES = [
+      { value: "stock", label: "미국 주식" },
+      { value: "cash", label: "현금 (USD)" },
+      { value: "bond", label: "채권" },
+      { value: "crypto", label: "코인" }
+    ];
+    const SECTORS = [
+      "정보기술", "헬스케어", "금융", "임의소비재", "필수소비재", "커뮤니케이션 서비스",
+      "산업재", "에너지", "소재", "부동산", "유틸리티", "미분류"
+    ];
+
+    const holdingList = document.querySelector("#holdingList");
+    const addButton = document.querySelector("#addButton");
+    const notice = document.querySelector("#notice");
+    const saveStatus = document.querySelector("#saveStatus span:last-child");
+    const moneyFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+    let holdings = loadHoldings();
+
+    function showNotice(message, isError = false) {
+      notice.textContent = message;
+      notice.classList.toggle("error", isError);
+    }
+
+    function isValidHolding(holding) {
+      return holding && typeof holding === "object"
+        && ["stock", "cash", "bond", "crypto"].includes(holding.type)
+        && typeof holding.name === "string"
+        && typeof holding.ticker === "string"
+        && typeof holding.exchange === "string"
+        && typeof holding.sector === "string"
+        && typeof holding.quantity === "number" && Number.isFinite(holding.quantity) && holding.quantity >= 0
+        && typeof holding.price === "number" && Number.isFinite(holding.price) && holding.price >= 0;
+    }
+
+    function loadHoldings() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === null) {
+          if (localStorage.getItem(LEGACY_STORAGE_KEY) !== null) {
+            showNotice("이전 원화 평가액 데이터는 통화와 입력 방식이 달라 자동 변환하지 않았습니다. 기존 데이터는 브라우저에 보존되어 있습니다.", false);
+          }
+          return [];
+        }
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed) || !parsed.every(isValidHolding)) {
+          throw new TypeError("저장된 포트폴리오 형식이 올바르지 않습니다.");
+        }
+        return parsed;
+      } catch (error) {
+        showNotice(`저장된 자산을 불러오지 못했습니다. 데이터 형식이나 브라우저 저장소를 확인해 주세요. (${error.message})`, true);
+        return [];
+      }
+    }
+
+    function formatUsd(amount) {
+      return moneyFormatter.format(amount);
+    }
+
+    function getAssetValue(holding) {
+      return holding.type === "cash" ? holding.quantity : holding.quantity * holding.price;
+    }
+
+    function createField(labelText, control, className = "") {
+      const field = document.createElement("label");
+      field.className = `asset-field ${className}`.trim();
+      const label = document.createElement("span");
+      label.textContent = labelText;
+      field.append(label, control);
+      return field;
+    }
+
+    function createSelect(options, value) {
+      const select = document.createElement("select");
+      options.forEach((option) => {
+        const item = document.createElement("option");
+        item.value = option.value;
+        item.textContent = option.label;
+        select.append(item);
+      });
+      select.value = value;
+      return select;
+    }
+
+    function createTextInput(value, placeholder, ariaLabel, maxLength = 40) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = value;
+      input.placeholder = placeholder;
+      input.maxLength = maxLength;
+      input.setAttribute("aria-label", ariaLabel);
+      return input;
+    }
+
+    function createNumberInput(value, step, ariaLabel) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.inputMode = "decimal";
+      input.min = "0";
+      input.step = step;
+      input.value = String(value);
+      input.setAttribute("aria-label", ariaLabel);
+      return input;
+    }
+
+    function setNumericValue(input, holding, property, label) {
+      if (input.value === "") {
+        holding[property] = 0;
+        updatePortfolio();
+        return;
+      }
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value) || value < 0) {
+        holding[property] = 0;
+        input.value = "0";
+        showNotice(`${label}은 0 이상의 숫자로 입력해 주세요.`, true);
+      } else {
+        holding[property] = value;
+      }
+      updatePortfolio();
+    }
+
+    function renderRows() {
+      holdingList.replaceChildren();
+      if (holdings.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-message";
+        empty.textContent = "첫 자산을 추가해 보세요. 시세 API 연결 전까지 가격은 직접 입력합니다.";
+        holdingList.append(empty);
+      }
+
+      holdings.forEach((holding, index) => {
+        const row = document.createElement("div");
+        row.className = "holding-row";
+
+        const heading = document.createElement("div");
+        heading.className = "asset-heading";
+        const typeSelect = createSelect(ASSET_TYPES, holding.type);
+        typeSelect.setAttribute("aria-label", `${index + 1}번 자산 유형`);
+        const typeField = createField("자산 유형", typeSelect, "asset-type-field");
+
+        const exchangeInput = createTextInput(holding.exchange, "NASDAQ", `${index + 1}번 거래소`, 20);
+        const exchangeField = createField("거래소 / 플랫폼", exchangeInput, "exchange-field");
+        const tickerInput = createTextInput(holding.ticker, "예: AAPL", `${index + 1}번 티커`, 15);
+        tickerInput.className = "ticker-input";
+        const tickerField = createField("티커", tickerInput, "ticker-field");
+        const nameInput = createTextInput(holding.name, "예: Apple", `${index + 1}번 자산명`);
+        const nameField = createField("자산명", nameInput, "name-field");
+
+        const removeButton = document.createElement("button");
+        removeButton.className = "remove-button";
+        removeButton.type = "button";
+        removeButton.textContent = "×";
+        removeButton.setAttribute("aria-label", `${holding.name || `${index + 1}번 자산`} 삭제`);
+        removeButton.addEventListener("click", () => {
+          holdings.splice(index, 1);
+          renderRows();
+          updatePortfolio();
+        });
+        heading.append(typeField, exchangeField, tickerField, nameField, removeButton);
+
+        const fields = document.createElement("div");
+        fields.className = "asset-fields";
+        const quantityInput = createNumberInput(holding.quantity, "any", `${index + 1}번 보유 수량 또는 현금 잔액`);
+        const quantityLabel = holding.type === "cash" ? "현금 잔액 (USD)" : "보유 수량";
+        const quantityField = createField(quantityLabel, quantityInput, "quantity-field");
+        const priceInput = createNumberInput(holding.price, "any", `${index + 1}번 단가 (USD)`);
+        const priceField = createField("직접 입력 단가 (USD)", priceInput, "price-field");
+        const valueOutput = document.createElement("output");
+        valueOutput.className = "asset-value";
+        valueOutput.dataset.valueIndex = String(index);
+        valueOutput.textContent = formatUsd(getAssetValue(holding));
+        const valueField = createField("평가금액 (USD)", valueOutput, "value-field");
+        const sectorSelect = createSelect(
+          SECTORS.map((sector) => ({ value: sector, label: sector })),
+          SECTORS.includes(holding.sector) ? holding.sector : "미분류"
+        );
+        const sectorField = createField("섹터 (직접 선택)", sectorSelect, "sector-field");
+        fields.append(quantityField, priceField, valueField, sectorField);
+        row.append(heading, fields);
+
+        function updateAssetType() {
+          const wasCash = holding.type === "cash";
+          const isCash = typeSelect.value === "cash";
+          holding.type = typeSelect.value;
+          row.classList.toggle("cash", isCash);
+          heading.classList.toggle("cash", isCash);
+          exchangeField.hidden = isCash;
+          tickerField.hidden = isCash;
+          sectorField.hidden = isCash || holding.type !== "stock";
+          quantityField.querySelector("span").textContent = isCash ? "현금 잔액 (USD)" : "보유 수량";
+          priceInput.readOnly = isCash;
+          priceField.querySelector("span").textContent = isCash ? "현금 환산 단가 (USD)" : "직접 입력 단가 (USD)";
+          if (isCash) {
+            holding.price = 1;
+            priceInput.value = "1";
+            if (!holding.name) {
+              holding.name = "USD 현금";
+              nameInput.value = holding.name;
+            }
+          } else if (wasCash) {
+            holding.price = 0;
+            priceInput.value = "0";
+          }
+          updatePortfolio();
+        }
+
+        typeSelect.addEventListener("change", updateAssetType);
+        exchangeInput.addEventListener("input", () => {
+          holding.exchange = exchangeInput.value.trim();
+          updatePortfolio();
+        });
+        tickerInput.addEventListener("input", () => {
+          holding.ticker = tickerInput.value.trim().toUpperCase();
+          tickerInput.value = holding.ticker;
+          updatePortfolio();
+        });
+        nameInput.addEventListener("input", () => {
+          holding.name = nameInput.value;
+          removeButton.setAttribute("aria-label", `${holding.name || `${index + 1}번 자산`} 삭제`);
+          updatePortfolio();
+        });
+        quantityInput.addEventListener("input", () => {
+          setNumericValue(quantityInput, holding, "quantity", "수량 또는 잔액");
+        });
+        priceInput.addEventListener("input", () => {
+          if (holding.type !== "cash") setNumericValue(priceInput, holding, "price", "단가");
+        });
+        sectorSelect.addEventListener("change", () => {
+          holding.sector = sectorSelect.value;
+          updatePortfolio();
+        });
+
+        updateAssetType();
+        holdingList.append(row);
+      });
+    }
+
+    function updatePortfolio() {
+      const activeHoldings = holdings
+        .map((holding, index) => ({ ...holding, index, value: getAssetValue(holding), name: holding.name.trim() }))
+        .filter((holding) => holding.name && Number.isFinite(holding.value) && holding.value > 0);
+      const total = activeHoldings.reduce((sum, holding) => sum + holding.value, 0);
+      const chart = document.querySelector("#chart");
+      const segments = [];
+      let position = 0;
+
+      activeHoldings.forEach((holding) => {
+        const end = position + holding.value / total * 100;
+        segments.push(`${COLORS[holding.index % COLORS.length]} ${position}% ${end}%`);
+        holding.share = holding.value / total * 100;
+        position = end;
+      });
+
+      chart.style.background = segments.length
+        ? `conic-gradient(${segments.join(", ")})`
+        : "#edf0ed";
+      chart.setAttribute(
+        "aria-label",
+        activeHoldings.length
+          ? `자산별 비중 원형 차트. 총 평가액 ${formatUsd(total)}`
+          : "평가액이 있는 자산이 없습니다"
+      );
+
+      document.querySelector("#totalValue").textContent = formatUsd(total);
+      document.querySelector("#chartTotal").textContent = formatUsd(total);
+      document.querySelector("#holdingCount").textContent = `${activeHoldings.length}개`;
+      document.querySelector("#holdingBadge").textContent = `${holdings.length}개`;
+      holdingList.querySelectorAll("[data-value-index]").forEach((output) => {
+        const holding = holdings[Number(output.dataset.valueIndex)];
+        if (holding) output.textContent = formatUsd(getAssetValue(holding));
+      });
+
+      const legend = document.querySelector("#legend");
+      legend.replaceChildren();
+      if (activeHoldings.length) {
+        activeHoldings.forEach((holding) => {
+          const item = document.createElement("div");
+          item.className = "legend-item";
+          const swatch = document.createElement("span");
+          swatch.className = "legend-swatch";
+          swatch.style.background = COLORS[holding.index % COLORS.length];
+          const name = document.createElement("span");
+          name.className = "legend-name";
+          name.textContent = holding.type === "stock" && holding.ticker
+            ? `${holding.ticker} · ${holding.name}`
+            : holding.name;
+          const value = document.createElement("span");
+          value.className = "legend-value";
+          const amount = document.createElement("span");
+          amount.textContent = formatUsd(holding.value);
+          const share = document.createElement("strong");
+          share.textContent = `${holding.share.toFixed(1)}%`;
+          value.append(amount, share);
+          item.append(swatch, name, value);
+          legend.append(item);
+        });
+      } else {
+        const empty = document.createElement("div");
+        empty.className = "empty-message";
+        empty.textContent = "수량과 단가를 입력하면 자산 비중이 나타납니다.";
+        legend.append(empty);
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(holdings));
+        saveStatus.textContent = "이 브라우저에 자동 저장됩니다";
+      } catch (error) {
+        saveStatus.textContent = "자동 저장에 실패했습니다";
+        showNotice(`변경 내용을 브라우저에 저장하지 못했습니다. (${error.message})`, true);
+      }
+    }
+
+    addButton.addEventListener("click", () => {
+      holdings.push({
+        type: "stock",
+        exchange: "NASDAQ",
+        ticker: "",
+        name: "",
+        quantity: 0,
+        price: 0,
+        sector: "미분류"
+      });
+      renderRows();
+      updatePortfolio();
+      holdingList.lastElementChild.querySelector(".ticker-input").focus();
+    });
+
+    renderRows();
+    updatePortfolio();
+  </script>
+</body>
+</html>
