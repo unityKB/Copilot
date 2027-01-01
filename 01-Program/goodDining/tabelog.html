@@ -50,6 +50,9 @@
     }
     .demo-notice strong { color: #654723; }
     .search-panel { padding: 15px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: var(--shadow); }
+    .api-key-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 9px; margin-bottom: 13px; }
+    .api-key-help { grid-column: 1 / -1; margin: -3px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+    .api-key-help a { color: var(--green-dark); }
     .filter-form { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(3, minmax(120px, .7fr)) auto; align-items: end; gap: 9px; }
     .field { display: grid; gap: 5px; min-width: 0; }
     .field label { color: #66705f; font-size: 9px; font-weight: 800; }
@@ -91,39 +94,8 @@
     .confidence span { display: block; height: 100%; border-radius: inherit; background: #a6c497; }
     .empty-state { padding: 32px 15px; color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; }
     .map-wrap { position: relative; min-height: 470px; overflow: hidden; background: #e8eee1; }
-    .map-canvas {
-      position: absolute; inset: 0; overflow: hidden;
-      background-color: #e8eee1;
-      background-image:
-        linear-gradient(27deg, transparent 0 47%, #fff 47.3% 48.4%, #d6ddce 48.5% 48.9%, transparent 49.1%),
-        linear-gradient(115deg, transparent 0 31%, #fff 31.3% 32.3%, #d6ddce 32.4% 32.8%, transparent 33%),
-        linear-gradient(3deg, transparent 0 67%, #fff 67.2% 68.1%, #d6ddce 68.2% 68.6%, transparent 68.8%),
-        linear-gradient(83deg, transparent 0 74%, #fff 74.2% 75.2%, #d6ddce 75.3% 75.7%, transparent 75.9%),
-        repeating-linear-gradient(0deg, transparent 0 59px, rgba(255,255,255,.5) 60px 62px, transparent 63px 99px),
-        repeating-linear-gradient(90deg, transparent 0 72px, rgba(255,255,255,.48) 73px 75px, transparent 76px 119px);
-    }
-    .map-canvas::before, .map-canvas::after { position: absolute; content: ""; pointer-events: none; }
-    .map-canvas::before { top: 9%; left: 8%; width: 21%; height: 18%; border-radius: 44% 56% 53% 47%; background: #d4e5c8; transform: rotate(-14deg); }
-    .map-canvas::after { right: -10%; bottom: -17%; width: 49%; height: 28%; border-radius: 50%; background: #d6e8d5; transform: rotate(-18deg); }
-    .map-label { position: absolute; z-index: 1; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.78); color: #72806c; font-size: 8px; }
-    .map-label.one { top: 19%; left: 37%; }
-    .map-label.two { top: 51%; left: 12%; }
-    .map-label.three { right: 12%; bottom: 25%; }
-    .map-disclaimer {
-      position: absolute; z-index: 3; right: 10px; bottom: 10px; left: 10px;
-      padding: 8px 10px; border: 1px solid rgba(226, 231, 220, .9); border-radius: 8px;
-      background: rgba(255,255,255,.92); color: #727d6d; font-size: 9px; text-align: center;
-    }
-    .map-marker {
-      position: absolute; z-index: 2; display: grid; width: 34px; height: 34px; place-items: center;
-      border: 2px solid white; border-radius: 50% 50% 50% 4px; background: var(--green);
-      box-shadow: 0 3px 9px rgba(33, 56, 34, .25); color: white; font-size: 9px; font-weight: 850;
-      transform: translate(-50%, -100%) rotate(-45deg);
-    }
-    .map-marker span { transform: rotate(45deg); }
-    .map-marker:hover, .map-marker.selected { z-index: 4; background: var(--orange); transform: translate(-50%, -100%) rotate(-45deg) scale(1.12); }
-    .map-marker:focus-visible { outline: 3px solid #293d28; outline-offset: 3px; }
-    .map-status { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.92); color: #63705d; font-size: 9px; font-weight: 750; }
+    .map-canvas { position: absolute; inset: 0; background: #e8eee1; }
+    .map-status { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 7px 9px; border-radius: 8px; background: rgba(255,255,255,.92); color: #63705d; font-size: 9px; font-weight: 750; pointer-events: none; }
     .formula-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .formula-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 11px; background: #fff; }
     .formula-card h2 { margin: 0; font-size: 10px; }
@@ -131,6 +103,14 @@
     .formula-note { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
     .status { min-height: 18px; padding: 0 12px 10px; color: var(--muted); font-size: 9px; }
     .status.error { color: #a84c3d; }
+    .reviews-panel { margin-top: 14px; }
+    .place-detail { padding: 13px 15px; color: #59634f; font-size: 10px; line-height: 1.6; }
+    .place-detail a { color: var(--green-dark); font-weight: 750; }
+    .review-list { display: grid; gap: 9px; padding: 0 12px 12px; }
+    .review-card { padding: 11px; border: 1px solid #e9ece4; border-radius: 10px; }
+    .review-head { display: flex; justify-content: space-between; gap: 10px; color: #697362; font-size: 9px; }
+    .review-author { color: var(--green-dark); font-weight: 800; }
+    .review-text { margin: 7px 0 0; color: #40483b; font-size: 10px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
     footer { margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); color: #899183; font-size: 9px; line-height: 1.6; text-align: center; }
     @media (max-width: 860px) {
       .filter-form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -166,7 +146,7 @@
           <div class="brand-caption">평점과 가격을 함께 보는 맛집 탐색</div>
         </div>
       </div>
-      <span class="prototype-badge">UI 초안 · 데모 데이터</span>
+      <span class="prototype-badge">Google Maps · Places</span>
     </header>
 
     <section class="hero" aria-labelledby="pageTitle">
@@ -179,10 +159,18 @@
 
     <div class="demo-notice" role="note">
       <span aria-hidden="true">ⓘ</span>
-      <span><strong>현재는 화면·점수 계산을 확인하는 초안입니다.</strong> 아래 식당과 지도 위치는 모두 예시 데이터이며 Google Maps/Places API에 연결되어 있지 않습니다.</span>
+      <span><strong>Google Maps Platform API 키가 필요합니다.</strong> 브라우저용 키는 비밀로 취급되지 않으므로 웹사이트 리퍼러와 Maps JavaScript API·Places API (New)·Geocoding API로 제한해 사용하세요. 키는 이 페이지에서 저장하지 않습니다.</span>
     </div>
 
     <section class="search-panel" aria-label="맛집 검색 조건">
+      <form class="api-key-form" id="apiKeyForm">
+        <div class="field">
+          <label for="apiKeyInput">Google Maps Platform API 키</label>
+          <input id="apiKeyInput" type="password" placeholder="API 키 입력" autocomplete="off" spellcheck="false" required />
+        </div>
+        <button class="search-button" id="connectButton" type="submit">지도 연결</button>
+        <p class="api-key-help">Maps JavaScript API, Places API (New), Geocoding API를 활성화하고 결제 계정을 연결해야 합니다. <a href="https://console.cloud.google.com/google/maps-apis/credentials" target="_blank" rel="noopener noreferrer">Google Cloud에서 API 키 설정</a></p>
+      </form>
       <form class="filter-form" id="filterForm">
         <div class="field region">
           <label for="regionInput">지역 또는 식당</label>
@@ -219,8 +207,8 @@
         <button class="search-button" type="submit">맛집 찾기</button>
       </form>
       <div class="filter-foot">
-        <span>데모 지역: 성수 · 홍대 · 을지로</span>
-        <span>실제 위치 검색은 Places API 연동 후 제공됩니다.</span>
+        <span>검색 위치를 입력하거나 지도를 이동해 보세요.</span>
+        <span>거리 기준: 검색 위치 또는 지도 중심</span>
       </div>
     </section>
 
@@ -254,35 +242,41 @@
             <h2 class="panel-title" id="mapTitle">지도에서 보기</h2>
             <p class="panel-subtitle">목록의 식당을 선택하면 해당 마커가 강조됩니다.</p>
           </div>
-          <span class="result-count">MAP PREVIEW</span>
+          <span class="result-count">GOOGLE MAPS</span>
         </header>
         <div class="map-wrap">
-          <div class="map-canvas" id="mapCanvas" role="group" aria-label="실제 지도가 아닌 맛집 위치 관계를 보여주는 예시 지도">
-            <span class="map-label one">성수</span>
-            <span class="map-label two">홍대 · 연남</span>
-            <span class="map-label three">을지로</span>
-            <span class="map-status">가상 위치 · 축척 없음</span>
-          </div>
-          <div class="map-disclaimer">Google Maps API 연결 전 · 도로와 위치는 실제 지도가 아닌 시각화 예시입니다.</div>
+          <div class="map-canvas" id="mapCanvas" role="application" aria-label="Google 지도"></div>
+          <div class="map-status" id="mapStatus">API 키를 입력해 지도를 연결하세요.</div>
         </div>
       </section>
+    </section>
+
+    <section class="panel reviews-panel" aria-labelledby="reviewsTitle">
+      <header class="panel-head">
+        <div>
+          <h2 class="panel-title" id="reviewsTitle">식당 리뷰</h2>
+          <p class="panel-subtitle">목록이나 지도에서 식당을 선택하면 Google 리뷰를 확인할 수 있습니다.</p>
+        </div>
+      </header>
+      <div class="place-detail" id="placeDetail" role="status" aria-live="polite">장소를 선택하면 상세 정보와 제공 가능한 리뷰가 표시됩니다.</div>
+      <div class="review-list" id="reviewList"></div>
     </section>
 
     <section class="formula-panel" aria-label="점수 계산 안내">
       <article class="formula-card">
         <h2>베이지안 평점 · 소표본 보정</h2>
         <p class="formula">score = v / (v + m) × R + m / (v + m) × C</p>
-        <p class="formula-note">R: 가게 평점 · v: 평가 수 · C: 데모 기준 평균 4.1 · m: 사전 평가 수 30. 평가가 적으면 기준 평균에 더 가깝게 보정합니다.</p>
+        <p class="formula-note">R: Google 제공 장소 평점 · v: 전체 평가 수 · C: 기준 평균 4.1 · m: 사전 평가 수 30. 평가가 적으면 기준 평균에 더 가깝게 보정합니다. 평점 정보가 없는 장소는 점수를 계산하지 않습니다.</p>
       </article>
       <article class="formula-card">
         <h2>가성비 점수 · 가격대 반영</h2>
-        <p class="formula">value = 보정 평점 − 0.12 × (가격 단계 − 1)</p>
-        <p class="formula-note">현재 차감값은 동작 확인용 초안입니다. 실제 가격대 필터·가중치는 Places API 응답과 사용자 테스트를 바탕으로 조정해야 합니다.</p>
+        <p class="formula">value = 보정 평점 − 0.12 × max(0, 가격 단계 − 1)</p>
+        <p class="formula-note">가격 정보가 없으면 가성비 점수를 계산하지 않습니다. 현재 차감값은 초안이며 실제 사용자 테스트를 바탕으로 조정해야 합니다.</p>
       </article>
     </section>
 
     <footer>
-      데모에 표시된 식당·평점·평가 수·가격대는 모두 가상 값입니다. 실제 서비스에서는 Google Maps Platform의 최신 필드·표시·저장·귀속 정책과 요금, API 키 제한을 확인해야 합니다.
+      지도와 장소 정보는 Google Maps Platform에서 제공합니다. 리뷰는 일부만 제공될 수 있으며, 실제 서비스에서는 최신 표시·귀속 정책과 요금, API 키 제한을 확인해야 합니다.
     </footer>
   </main>
 
@@ -290,15 +284,17 @@
     const PRIOR_MEAN = 4.1;
     const PRIOR_COUNT = 30;
     const PRICE_PENALTY = 0.12;
-    const restaurants = [
-      { id: "sample-1", name: "골목 비빔밥", area: "성수", cuisine: "한식", rating: 4.8, reviews: 9, price: 1, distance: 0.7, x: 55, y: 34 },
-      { id: "sample-2", name: "면과 국물", area: "성수", cuisine: "한식", rating: 4.4, reviews: 340, price: 2, distance: 1.2, x: 66, y: 47 },
-      { id: "sample-3", name: "오늘의 덮밥", area: "홍대", cuisine: "일식", rating: 4.6, reviews: 84, price: 2, distance: 2.4, x: 28, y: 60 },
-      { id: "sample-4", name: "작은 파스타집", area: "연남", cuisine: "양식", rating: 4.7, reviews: 18, price: 2, distance: 2.0, x: 39, y: 69 },
-      { id: "sample-5", name: "을지로 한상", area: "을지로", cuisine: "한식", rating: 4.3, reviews: 920, price: 3, distance: 0.9, x: 78, y: 60 },
-      { id: "sample-6", name: "시장 떡볶이", area: "홍대", cuisine: "분식", rating: 4.5, reviews: 51, price: 1, distance: 1.6, x: 19, y: 43 }
-    ];
-
+    const SEOUL_CENTER = { lat: 37.5665, lng: 126.9780 };
+    const priceLevels = {
+      PRICE_LEVEL_FREE: 0,
+      PRICE_LEVEL_INEXPENSIVE: 1,
+      PRICE_LEVEL_MODERATE: 2,
+      PRICE_LEVEL_EXPENSIVE: 3,
+      PRICE_LEVEL_VERY_EXPENSIVE: 4
+    };
+    const apiKeyForm = document.getElementById("apiKeyForm");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const connectButton = document.getElementById("connectButton");
     const filterForm = document.getElementById("filterForm");
     const regionInput = document.getElementById("regionInput");
     const cuisineFilter = document.getElementById("cuisineFilter");
@@ -307,49 +303,259 @@
     const sortSelect = document.getElementById("sortSelect");
     const restaurantList = document.getElementById("restaurantList");
     const mapCanvas = document.getElementById("mapCanvas");
+    const mapStatus = document.getElementById("mapStatus");
     const resultCount = document.getElementById("resultCount");
     const selectionStatus = document.getElementById("selectionStatus");
+    const placeDetail = document.getElementById("placeDetail");
+    const reviewList = document.getElementById("reviewList");
+    let restaurants = [];
     let selectedId = null;
+    let searchCenter = SEOUL_CENTER;
+    let map;
+    let markers = [];
+    let mapsLoaderPromise;
+    let detailRequestId = 0;
 
     function getScores(restaurant) {
+      if (restaurant.rating == null || restaurant.reviews == null) {
+        return { bayesianRating: null, valueScore: null };
+      }
       const bayesianRating = (
         restaurant.reviews / (restaurant.reviews + PRIOR_COUNT) * restaurant.rating
         + PRIOR_COUNT / (restaurant.reviews + PRIOR_COUNT) * PRIOR_MEAN
       );
       return {
         bayesianRating,
-        valueScore: bayesianRating - PRICE_PENALTY * (restaurant.price - 1)
+        valueScore: restaurant.price == null
+          ? null
+          : bayesianRating - PRICE_PENALTY * Math.max(0, restaurant.price - 1)
       };
     }
 
+    function getDistanceKm(first, second) {
+      const radians = degrees => degrees * Math.PI / 180;
+      const latitudeDifference = radians(second.lat - first.lat);
+      const longitudeDifference = radians(second.lng - first.lng);
+      const arc = Math.sin(latitudeDifference / 2) ** 2
+        + Math.cos(radians(first.lat)) * Math.cos(radians(second.lat))
+        * Math.sin(longitudeDifference / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(arc), Math.sqrt(1 - arc));
+    }
+
     function getFilteredRestaurants() {
-      const query = regionInput.value.trim().toLocaleLowerCase("ko");
-      const cuisine = cuisineFilter.value;
       const maxPrice = Number(priceFilter.value) || Infinity;
       const maxDistance = Number(distanceFilter.value) || Infinity;
-
       return restaurants
-        .filter(restaurant => {
-          const matchesQuery = !query || `${restaurant.name} ${restaurant.area} ${restaurant.cuisine}`.toLocaleLowerCase("ko").includes(query);
-          return matchesQuery
-            && (!cuisine || restaurant.cuisine === cuisine)
-            && restaurant.price <= maxPrice
-            && restaurant.distance <= maxDistance;
-        })
-        .map(restaurant => ({ ...restaurant, ...getScores(restaurant) }));
+        .map(restaurant => ({
+          ...restaurant,
+          distance: restaurant.location ? getDistanceKm(searchCenter, restaurant.location) : Infinity,
+          ...getScores(restaurant)
+        }))
+        .filter(restaurant => (maxPrice === Infinity || restaurant.price != null && restaurant.price <= maxPrice)
+          && restaurant.distance <= maxDistance);
     }
 
     function sortRestaurants(items) {
       const mode = sortSelect.value;
       return items.sort((a, b) => {
         if (mode === "distance") return a.distance - b.distance;
-        if (mode === "bayes") return b.bayesianRating - a.bayesianRating || a.distance - b.distance;
-        return b.valueScore - a.valueScore || a.price - b.price || b.reviews - a.reviews;
+        if (mode === "bayes") return (b.bayesianRating ?? -1) - (a.bayesianRating ?? -1) || a.distance - b.distance;
+        return (b.valueScore ?? -1) - (a.valueScore ?? -1)
+          || (a.price ?? Infinity) - (b.price ?? Infinity)
+          || b.reviews - a.reviews;
       });
     }
 
     function formatPrice(price) {
-      return "₩".repeat(price);
+      if (price == null) return "가격 정보 없음";
+      return price === 0 ? "무료" : "₩".repeat(price);
+    }
+
+    function showError(message) {
+      selectionStatus.classList.add("error");
+      selectionStatus.textContent = message;
+    }
+
+    function loadGoogleMaps(apiKey) {
+      if (map) return Promise.resolve();
+      if (mapsLoaderPromise) return mapsLoaderPromise;
+
+      mapsLoaderPromise = new Promise((resolve, reject) => {
+        window.initGoogleMaps = async () => {
+          try {
+            const [{ Map }, { AdvancedMarkerElement }, { Place }, { Geocoder }] = await Promise.all([
+              google.maps.importLibrary("maps"),
+              google.maps.importLibrary("marker"),
+              google.maps.importLibrary("places"),
+              google.maps.importLibrary("geocoding")
+            ]);
+            window.googleMapsLibraries = { Map, AdvancedMarkerElement, Place, Geocoder };
+            map = new Map(mapCanvas, {
+              center: SEOUL_CENTER,
+              zoom: 13,
+              mapId: "DEMO_MAP_ID",
+              mapTypeControl: false
+            });
+            mapStatus.hidden = true;
+            connectButton.textContent = "지도 연결됨";
+            connectButton.disabled = true;
+            apiKeyInput.disabled = true;
+            resolve();
+          } catch (error) {
+            mapsLoaderPromise = null;
+            reject(error);
+          }
+        };
+
+        const script = document.createElement("script");
+        const params = new URLSearchParams({
+          key: apiKey,
+          callback: "initGoogleMaps",
+          v: "weekly",
+          loading: "async",
+          language: "ko",
+          region: "KR"
+        });
+        script.src = `https://maps.googleapis.com/maps/api/js?${params}`;
+        script.async = true;
+        script.onerror = () => {
+          mapsLoaderPromise = null;
+          reject(new Error("Google Maps JavaScript API를 불러오지 못했습니다. 키 제한과 네트워크를 확인하세요."));
+        };
+        document.head.append(script);
+      });
+      return mapsLoaderPromise;
+    }
+
+    async function geocodeSearchCenter(query) {
+      if (!query) return map.getCenter().toJSON();
+      const { Geocoder } = window.googleMapsLibraries;
+      const geocoder = new Geocoder();
+      try {
+        const { results } = await geocoder.geocode({ address: `${query}, 대한민국`, region: "KR" });
+        return results[0]?.geometry.location.toJSON() || map.getCenter().toJSON();
+      } catch (error) {
+        const errorMessage = error?.message || String(error);
+        if (error?.code === "ZERO_RESULTS" || errorMessage.includes("ZERO_RESULTS")) {
+          return map.getCenter().toJSON();
+        }
+        throw error;
+      }
+    }
+
+    function clearMarkers() {
+      markers.forEach(marker => { marker.map = null; });
+      markers = [];
+    }
+
+    function renderMarkers(items) {
+      clearMarkers();
+      const { AdvancedMarkerElement } = window.googleMapsLibraries;
+      items.forEach(restaurant => {
+        if (!restaurant.location) return;
+        const marker = new AdvancedMarkerElement({
+          map,
+          position: restaurant.location,
+          title: restaurant.name,
+          gmpClickable: true,
+          zIndex: restaurant.id === selectedId ? 2 : 1
+        });
+        marker.addEventListener("gmp-click", () => { void selectRestaurant(restaurant.id); });
+        markers.push(marker);
+      });
+    }
+
+    function renderReviews(place) {
+      reviewList.replaceChildren();
+      if (!place.reviews?.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent = "Google에서 표시할 수 있는 리뷰가 없습니다.";
+        reviewList.append(empty);
+        return;
+      }
+
+      place.reviews.forEach(review => {
+        const card = document.createElement("article");
+        card.className = "review-card";
+        const header = document.createElement("div");
+        header.className = "review-head";
+        const author = document.createElement("span");
+        author.className = "review-author";
+        const attribution = review.authorAttribution;
+        if (attribution?.uri) {
+          const link = document.createElement("a");
+          link.href = attribution.uri;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = attribution.displayName || "Google Maps 사용자";
+          author.append(link);
+        } else {
+          author.textContent = attribution?.displayName || "Google Maps 사용자";
+        }
+        const ratingAndDate = document.createElement("span");
+        const date = review.publishTime ? new Date(review.publishTime).toLocaleDateString("ko-KR") : "";
+        ratingAndDate.textContent = `★ ${review.rating ?? "-"}${date ? ` · ${date}` : ""}`;
+        header.append(author, ratingAndDate);
+        const text = document.createElement("p");
+        text.className = "review-text";
+        text.textContent = review.text || review.originalText || "";
+        card.append(header, text);
+        reviewList.append(card);
+      });
+    }
+
+    async function selectRestaurant(id) {
+      const restaurant = restaurants.find(item => item.id === id);
+      if (!restaurant) return;
+      selectedId = id;
+      const requestId = ++detailRequestId;
+      selectionStatus.classList.remove("error");
+      selectionStatus.textContent = `${restaurant.name} 장소 상세와 리뷰를 불러오는 중입니다.`;
+      placeDetail.textContent = "Google 장소 정보와 리뷰를 불러오는 중입니다.";
+      reviewList.replaceChildren();
+      if (restaurant.location) map.panTo(restaurant.location);
+      render();
+
+      try {
+        const { Place } = window.googleMapsLibraries;
+        const place = new Place({ id: restaurant.id });
+        await place.fetchFields({
+          fields: ["displayName", "formattedAddress", "rating", "userRatingCount", "priceLevel", "googleMapsURI", "reviews"]
+        });
+        if (requestId !== detailRequestId) return;
+        placeDetail.replaceChildren();
+        const summary = document.createElement("div");
+        summary.textContent = `${place.displayName || restaurant.name} · ${place.rating == null ? "평점 정보 없음" : `★ ${place.rating.toFixed(1)}`} · ${place.userRatingCount == null ? "평가 수 정보 없음" : `${place.userRatingCount.toLocaleString("ko-KR")}개 평가`} · ${place.formattedAddress || "주소 정보 없음"}`;
+        placeDetail.append(summary);
+        if (place.googleMapsURI) {
+          const link = document.createElement("a");
+          link.href = place.googleMapsURI;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Google Maps에서 보기";
+          placeDetail.append(" ", link);
+        }
+        (place.attributions || []).forEach(attribution => {
+          if (!attribution.provider && !attribution.providerURI) return;
+          if (!attribution.providerURI) {
+            placeDetail.append(" · ", document.createTextNode(attribution.provider));
+            return;
+          }
+          const link = document.createElement("a");
+          link.href = attribution.providerURI;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = attribution.provider || attribution.providerURI;
+          placeDetail.append(" · ", link);
+        });
+        renderReviews(place);
+        selectionStatus.textContent = `${restaurant.name} 선택됨`;
+      } catch (error) {
+        if (requestId !== detailRequestId) return;
+        placeDetail.textContent = "장소 상세 또는 리뷰를 불러오지 못했습니다. Places API 설정과 네트워크를 확인하세요.";
+        showError(`Google Places 오류: ${error.message}`);
+      }
     }
 
     function renderRestaurants(items) {
@@ -357,7 +563,9 @@
       if (items.length === 0) {
         const empty = document.createElement("div");
         empty.className = "empty-state";
-        empty.textContent = "조건에 맞는 예시 식당이 없습니다. 검색어나 필터를 바꿔 보세요.";
+        empty.textContent = map
+          ? "검색 결과가 없습니다. 검색어나 필터를 바꿔 보세요."
+          : "Google Maps API 키를 연결한 뒤 맛집을 검색하세요.";
         restaurantList.append(empty);
         return;
       }
@@ -368,7 +576,7 @@
         const selectButton = document.createElement("button");
         selectButton.type = "button";
         selectButton.style.cssText = "display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:left";
-        selectButton.setAttribute("aria-label", `${restaurant.name}, ${restaurant.area}, 가성비 점수 ${restaurant.valueScore.toFixed(2)} 선택`);
+        selectButton.setAttribute("aria-label", `${restaurant.name}, ${restaurant.valueScore == null ? "가성비 점수 정보 없음" : `가성비 점수 ${restaurant.valueScore.toFixed(2)}`} 선택`);
 
         const main = document.createElement("div");
         main.className = "card-main";
@@ -378,7 +586,7 @@
         name.textContent = restaurant.name;
         const meta = document.createElement("div");
         meta.className = "restaurant-meta";
-        meta.textContent = `${restaurant.area} · ${restaurant.cuisine} · ${restaurant.distance.toFixed(1)}km · ${formatPrice(restaurant.price)}`;
+        meta.textContent = `${restaurant.distance.toFixed(1)}km · ${formatPrice(restaurant.price)} · ${restaurant.formattedAddress || "주소 정보 없음"}`;
         details.append(name, meta);
 
         const value = document.createElement("div");
@@ -386,7 +594,7 @@
         const valueLabel = document.createElement("span");
         valueLabel.textContent = "가성비 점수";
         const valueNumber = document.createElement("strong");
-        valueNumber.textContent = restaurant.valueScore.toFixed(2);
+        valueNumber.textContent = restaurant.valueScore == null ? "정보 없음" : restaurant.valueScore.toFixed(2);
         value.append(valueLabel, valueNumber);
         main.append(details, value);
 
@@ -398,7 +606,7 @@
         ratingLabel.textContent = "원래 별점";
         const ratingValue = document.createElement("span");
         ratingValue.className = "score-value rating";
-        ratingValue.textContent = `★ ${restaurant.rating.toFixed(1)}`;
+        ratingValue.textContent = restaurant.rating == null ? "정보 없음" : `★ ${restaurant.rating.toFixed(1)}`;
         ratingScore.append(ratingLabel, ratingValue);
         const reviewsScore = document.createElement("div");
         const reviewsLabel = document.createElement("span");
@@ -406,7 +614,7 @@
         reviewsLabel.textContent = "평가 수";
         const reviewsValue = document.createElement("span");
         reviewsValue.className = "score-value";
-        reviewsValue.textContent = `${restaurant.reviews.toLocaleString("ko-KR")}개`;
+        reviewsValue.textContent = restaurant.reviews == null ? "정보 없음" : `${restaurant.reviews.toLocaleString("ko-KR")}개`;
         reviewsScore.append(reviewsLabel, reviewsValue);
         const bayesScore = document.createElement("div");
         const bayesLabel = document.createElement("span");
@@ -414,61 +622,117 @@
         bayesLabel.textContent = "베이지안 평점";
         const bayesValue = document.createElement("span");
         bayesValue.className = "score-value";
-        bayesValue.textContent = `${restaurant.bayesianRating.toFixed(2)} / 5`;
+        bayesValue.textContent = restaurant.bayesianRating == null ? "정보 없음" : `${restaurant.bayesianRating.toFixed(2)} / 5`;
         const confidence = document.createElement("div");
         confidence.className = "confidence";
         const confidenceBar = document.createElement("span");
-        confidenceBar.style.width = `${Math.min(100, restaurant.reviews / (restaurant.reviews + PRIOR_COUNT) * 100)}%`;
+        confidenceBar.style.width = restaurant.bayesianRating == null
+          ? "0%"
+          : `${Math.min(100, restaurant.reviews / (restaurant.reviews + PRIOR_COUNT) * 100)}%`;
         confidence.append(confidenceBar);
         bayesScore.append(bayesLabel, bayesValue, confidence);
         scores.append(ratingScore, reviewsScore, bayesScore);
         selectButton.append(main, scores);
-        selectButton.addEventListener("click", () => {
-          selectedId = restaurant.id;
-          selectionStatus.classList.remove("error");
-          selectionStatus.textContent = `${restaurant.name} 선택됨 · 실제 장소 상세와 길찾기는 Google Maps API 연동 후 제공됩니다.`;
-          render();
-        });
+        selectButton.addEventListener("click", () => { void selectRestaurant(restaurant.id); });
         card.append(selectButton);
         restaurantList.append(card);
-      });
-    }
-
-    function renderMarkers(items) {
-      mapCanvas.querySelectorAll(".map-marker").forEach(marker => marker.remove());
-      items.forEach(restaurant => {
-        const marker = document.createElement("button");
-        marker.type = "button";
-        marker.className = `map-marker${restaurant.id === selectedId ? " selected" : ""}`;
-        marker.style.left = `${restaurant.x}%`;
-        marker.style.top = `${restaurant.y}%`;
-        marker.setAttribute("aria-label", `${restaurant.name}, 베이지안 평점 ${restaurant.bayesianRating.toFixed(2)}`);
-        const score = document.createElement("span");
-        score.textContent = restaurant.bayesianRating.toFixed(1);
-        marker.append(score);
-        marker.addEventListener("click", () => {
-          selectedId = restaurant.id;
-          selectionStatus.classList.remove("error");
-          selectionStatus.textContent = `${restaurant.name} 선택됨 · 지도는 위치 관계만 보여주는 예시입니다.`;
-          render();
-        });
-        mapCanvas.append(marker);
       });
     }
 
     function render() {
       const items = sortRestaurants(getFilteredRestaurants());
       resultCount.textContent = `${items.length}곳`;
-      if (selectedId && !items.some(item => item.id === selectedId)) selectedId = null;
+      if (selectedId && !items.some(item => item.id === selectedId)) {
+        selectedId = null;
+        detailRequestId++;
+      }
       renderRestaurants(items);
-      renderMarkers(items);
+      if (map) renderMarkers(items);
     }
 
-    filterForm.addEventListener("submit", event => {
-      event.preventDefault();
+    async function searchRestaurants() {
+      const { Place } = window.googleMapsLibraries;
+      const query = regionInput.value.trim();
+      const cuisine = cuisineFilter.value;
+      const textQuery = query
+        ? `${query}${cuisine ? ` ${cuisine} 맛집` : ""}`
+        : `${cuisine ? `${cuisine} ` : ""}음식점 in 서울`;
+      const center = await geocodeSearchCenter(query);
+      searchCenter = center;
+      const radius = (Number(distanceFilter.value) || 10) * 1000;
+      const { places } = await Place.searchByText({
+        textQuery,
+        fields: ["id", "displayName", "location", "rating", "userRatingCount", "priceLevel", "formattedAddress"],
+        includedType: "restaurant",
+        locationBias: { center, radius: Math.min(radius, 50000) },
+        maxResultCount: 20,
+        language: "ko",
+        region: "KR"
+      });
+      restaurants = places.map(place => ({
+        id: place.id,
+        name: place.displayName || "이름 없는 장소",
+        location: place.location?.toJSON(),
+        rating: place.rating ?? null,
+        reviews: place.userRatingCount ?? null,
+        price: priceLevels[place.priceLevel] ?? null,
+        formattedAddress: place.formattedAddress || ""
+      }));
       selectedId = null;
+      detailRequestId++;
+      placeDetail.textContent = "목록이나 지도에서 식당을 선택하면 상세 정보와 리뷰가 표시됩니다.";
+      reviewList.replaceChildren();
+      selectionStatus.classList.remove("error");
       selectionStatus.textContent = "";
       render();
+
+      const locatedPlaces = getFilteredRestaurants().filter(place => place.location);
+      if (locatedPlaces.length === 1) {
+        map.setCenter(locatedPlaces[0].location);
+        map.setZoom(16);
+      } else if (locatedPlaces.length > 1) {
+        const bounds = new google.maps.LatLngBounds();
+        locatedPlaces.forEach(place => bounds.extend(place.location));
+        map.fitBounds(bounds);
+      }
+      mapStatus.hidden = true;
+    }
+
+    apiKeyForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (map) return;
+      connectButton.disabled = true;
+      mapStatus.hidden = false;
+      mapStatus.textContent = "Google 지도를 불러오는 중입니다.";
+      try {
+        await loadGoogleMaps(apiKeyInput.value.trim());
+        selectionStatus.textContent = "Google 지도가 연결되었습니다. 검색 조건을 입력하고 맛집 찾기를 눌러 보세요.";
+        render();
+      } catch (error) {
+        connectButton.disabled = false;
+        mapStatus.textContent = "지도 연결 실패";
+        showError(`Google Maps 연결 오류: ${error?.message || String(error)}`);
+      }
+    });
+
+    filterForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!map) {
+        showError("먼저 Google Maps API 키를 입력해 지도를 연결하세요.");
+        return;
+      }
+      const searchButton = filterForm.querySelector(".search-button");
+      searchButton.disabled = true;
+      selectionStatus.classList.remove("error");
+      selectionStatus.textContent = "Places에서 식당을 검색하고 있습니다.";
+      try {
+        await searchRestaurants();
+        selectionStatus.textContent = `${restaurants.length}곳의 장소를 찾았습니다.`;
+      } catch (error) {
+        showError(`Google Places 검색 오류: ${error?.message || String(error)}`);
+      } finally {
+        searchButton.disabled = false;
+      }
     });
     sortSelect.addEventListener("change", render);
     render();

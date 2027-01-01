@@ -201,7 +201,7 @@
     <section class="heading" aria-labelledby="pageTitle">
       <p class="eyebrow">US ASSETS · YFINANCE DAILY</p>
       <h1 id="pageTitle">내 투자자산, 한눈에 보기</h1>
-      <p class="intro">티커나 회사명을 검색해 종목을 선택하면 이름과 섹터를 자동으로 채웁니다. 미국 주식 일봉 시세를 조회하고 자산 비중을 계산해 보세요.</p>
+      <p class="intro">티커나 회사명을 검색해 종목을 선택하면 이름과 섹터를 채우고 시세를 자동 조회합니다. 티커를 직접 입력하거나 변경해도 시세를 조회합니다.</p>
     </section>
 
     <section class="summary" aria-label="포트폴리오 요약">
@@ -294,6 +294,8 @@
     let holdings = loadHoldings();
     let selectedCandidates = new Map();
     let searchRequestId = 0;
+    const quoteStatusByHolding = new WeakMap();
+    const quoteTimers = new WeakMap();
 
     function showNotice(message, isError = false) {
       notice.textContent = message;
@@ -378,6 +380,71 @@
       }
     }
 
+    function updateQuoteStatus(holding) {
+      const quoteStatus = quoteStatusByHolding.get(holding);
+      if (!quoteStatus) return;
+      quoteStatus.textContent = holding.quoteSource === "yfinance" && holding.quoteDate
+        ? `Yahoo Finance 일봉 · 기준일 ${holding.quoteDate}`
+        : "단가 직접 입력";
+    }
+
+    async function lookupQuotes(targetHoldings) {
+      const stocksByTicker = new Map();
+      targetHoldings.forEach((holding) => {
+        if (holding.type !== "stock") return;
+        const ticker = holding.ticker.trim().toUpperCase();
+        if (!ticker) return;
+        if (!stocksByTicker.has(ticker)) stocksByTicker.set(ticker, []);
+        stocksByTicker.get(ticker).push(holding);
+      });
+
+      const failed = [];
+      let updated = 0;
+      for (const [ticker, matchingHoldings] of stocksByTicker) {
+        try {
+          const result = await fetchApiJson(`/api/quote?symbol=${encodeURIComponent(ticker)}`);
+          if (!Number.isFinite(result.price) || result.price <= 0 || typeof result.asOf !== "string") {
+            throw new Error("시세 응답 형식이 올바르지 않습니다.");
+          }
+          let applied = false;
+          matchingHoldings.forEach((holding) => {
+            if (!holdings.includes(holding)
+              || holding.type !== "stock"
+              || holding.ticker.trim().toUpperCase() !== ticker) return;
+            holding.price = result.price;
+            holding.quoteSource = "yfinance";
+            holding.quoteDate = result.asOf;
+            updateQuoteStatus(holding);
+            applied = true;
+          });
+          if (applied) updated += 1;
+        } catch (error) {
+          failed.push(`${ticker}: ${error.message}`);
+        }
+      }
+
+      updatePortfolio();
+      return { updated, failed };
+    }
+
+    function scheduleQuoteLookup(holding) {
+      clearTimeout(quoteTimers.get(holding));
+      const ticker = holding.ticker.trim().toUpperCase();
+      if (holding.type !== "stock" || !ticker) return;
+
+      const timer = setTimeout(async () => {
+        if (holding.type !== "stock" || holding.ticker.trim().toUpperCase() !== ticker) return;
+        showNotice(`${ticker} 시세를 자동으로 조회하고 있습니다.`);
+        const { updated, failed } = await lookupQuotes([holding]);
+        if (failed.length) {
+          showNotice(`시세 조회에 실패했습니다. (${failed.join(" · ")})`, true);
+        } else if (updated) {
+          showNotice(`${ticker} Yahoo Finance 일봉 시세를 자동으로 조회했습니다.`);
+        }
+      }, 500);
+      quoteTimers.set(holding, timer);
+    }
+
     async function addSelectedStocks() {
       const candidates = [...selectedCandidates.values()];
       if (!candidates.length) return;
@@ -433,10 +500,16 @@
       const sectorMessages = [];
       if (sectorFailures.length) sectorMessages.push(`섹터 조회 실패: ${sectorFailures.join(" · ")}`);
       if (missingSectors.length) sectorMessages.push(`섹터 정보 없음: ${missingSectors.join(", ")}. 직접 선택해 주세요.`);
-      showNotice(
-        `${additions.length}개 종목을 보유 자산에 추가했습니다.${sectorMessages.length ? ` ${sectorMessages.join(" · ")}` : ""}`,
-        sectorMessages.length > 0
-      );
+      const sectorNotice = sectorMessages.length ? ` ${sectorMessages.join(" · ")}` : "";
+      showNotice(`${additions.length}개 종목을 보유 자산에 추가했습니다. 시세를 자동으로 조회하고 있습니다.${sectorNotice}`, sectorMessages.length > 0);
+      const { updated, failed: quoteFailures } = await lookupQuotes(additions);
+      if (quoteFailures.length) {
+        const details = quoteFailures.slice(0, 3).join(" · ");
+        const remaining = quoteFailures.length > 3 ? ` 외 ${quoteFailures.length - 3}개` : "";
+        showNotice(`${additions.length}개 종목 추가, 시세 ${updated}개 조회, ${quoteFailures.length}개 실패: ${details}${remaining}${sectorNotice}`, true);
+      } else {
+        showNotice(`${additions.length}개 종목을 추가하고 시세 ${updated}개를 자동 조회했습니다.${sectorNotice}`, sectorMessages.length > 0);
+      }
     }
 
     function isValidHolding(holding) {
@@ -596,12 +669,9 @@
         fields.append(quantityField, priceField, valueField, sectorField);
         const quoteStatus = document.createElement("p");
         quoteStatus.className = "quote-status";
-        function updateQuoteStatus() {
-          quoteStatus.textContent = holding.quoteSource === "yfinance" && holding.quoteDate
-            ? `Yahoo Finance 일봉 · 기준일 ${holding.quoteDate}`
-            : "단가 직접 입력";
-          quoteStatus.hidden = holding.type !== "stock";
-        }
+        quoteStatusByHolding.set(holding, quoteStatus);
+        updateQuoteStatus(holding);
+        quoteStatus.hidden = holding.type !== "stock";
         row.append(heading, fields);
         row.append(quoteStatus);
 
@@ -614,7 +684,8 @@
           exchangeField.hidden = isCash;
           tickerField.hidden = isCash;
           sectorField.hidden = isCash || holding.type !== "stock";
-          updateQuoteStatus();
+          updateQuoteStatus(holding);
+          quoteStatus.hidden = holding.type !== "stock";
           quantityField.querySelector("span").textContent = isCash ? "현금 잔액 (USD)" : "보유 수량";
           priceInput.readOnly = isCash;
           priceField.querySelector("span").textContent = isCash ? "현금 환산 단가 (USD)" : "직접 입력 단가 (USD)";
@@ -628,11 +699,17 @@
           } else if (wasCash) {
             holding.price = 0;
             priceInput.value = "0";
+            holding.quoteSource = "manual";
+            holding.quoteDate = "";
           }
           updatePortfolio();
         }
 
-        typeSelect.addEventListener("change", updateAssetType);
+        typeSelect.addEventListener("change", () => {
+          const previousType = holding.type;
+          updateAssetType();
+          if (previousType !== "stock" && holding.type === "stock") scheduleQuoteLookup(holding);
+        });
         exchangeInput.addEventListener("input", () => {
           holding.exchange = exchangeInput.value.trim();
           updatePortfolio();
@@ -646,9 +723,10 @@
             holding.quoteSource = "manual";
             holding.quoteDate = "";
             priceInput.value = "0";
-            updateQuoteStatus();
+            updateQuoteStatus(holding);
           }
           updatePortfolio();
+          if (previousTicker !== holding.ticker) scheduleQuoteLookup(holding);
         });
         nameInput.addEventListener("input", () => {
           holding.name = nameInput.value;
@@ -662,7 +740,7 @@
           if (holding.type !== "cash") {
             holding.quoteSource = "manual";
             holding.quoteDate = "";
-            updateQuoteStatus();
+            updateQuoteStatus(holding);
             setNumericValue(priceInput, holding, "price", "단가");
           }
         });
@@ -787,15 +865,7 @@
     });
 
     refreshQuotesButton.addEventListener("click", async () => {
-      const stocksByTicker = new Map();
-      holdings.forEach((holding) => {
-        if (holding.type !== "stock") return;
-        const ticker = holding.ticker.trim().toUpperCase();
-        if (!ticker) return;
-        if (!stocksByTicker.has(ticker)) stocksByTicker.set(ticker, []);
-        stocksByTicker.get(ticker).push(holding);
-      });
-      if (stocksByTicker.size === 0) {
+      if (!holdings.some((holding) => holding.type === "stock" && holding.ticker.trim())) {
         showNotice("시세를 조회할 미국 주식 티커를 먼저 입력해 주세요.");
         return;
       }
@@ -803,38 +873,20 @@
       refreshQuotesButton.disabled = true;
       refreshQuotesButton.textContent = "조회 중…";
       showNotice("미국 주식 일봉 시세를 순서대로 조회하고 있습니다.");
-      const failed = [];
-      let updated = 0;
-
-      for (const [ticker, matchingHoldings] of stocksByTicker) {
-        try {
-          const result = await fetchApiJson(`/api/quote?symbol=${encodeURIComponent(ticker)}`);
-          if (!Number.isFinite(result.price) || result.price <= 0 || typeof result.asOf !== "string") {
-            throw new Error("시세 응답 형식이 올바르지 않습니다.");
-          }
-          matchingHoldings.forEach((holding) => {
-            holding.price = result.price;
-            holding.quoteSource = "yfinance";
-            holding.quoteDate = result.asOf;
-          });
-          updated += 1;
-        } catch (error) {
-          failed.push(`${ticker}: ${error.message}`);
+      try {
+        const { updated, failed } = await lookupQuotes(holdings);
+        updateSelectedStocksButton();
+        if (failed.length) {
+          const details = failed.slice(0, 3).join(" · ");
+          const remaining = failed.length > 3 ? ` 외 ${failed.length - 3}개` : "";
+          showNotice(`시세 ${updated}개 갱신, ${failed.length}개 실패: ${details}${remaining}`, true);
+        } else {
+          showNotice(`Yahoo Finance 일봉 시세 ${updated}개를 갱신했습니다. 각 종목의 기준일을 확인해 주세요.`);
         }
+      } finally {
+        refreshQuotesButton.disabled = false;
+        refreshQuotesButton.textContent = "시세 갱신";
       }
-
-      updateSelectedStocksButton();
-      renderRows();
-      updatePortfolio();
-      if (failed.length) {
-        const details = failed.slice(0, 3).join(" · ");
-        const remaining = failed.length > 3 ? ` 외 ${failed.length - 3}개` : "";
-        showNotice(`시세 ${updated}개 갱신, ${failed.length}개 실패: ${details}${remaining}`, true);
-      } else {
-        showNotice(`Yahoo Finance 일봉 시세 ${updated}개를 갱신했습니다. 각 종목의 기준일을 확인해 주세요.`);
-      }
-      refreshQuotesButton.disabled = false;
-      refreshQuotesButton.textContent = "시세 갱신";
     });
 
     renderRows();
